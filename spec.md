@@ -234,3 +234,17 @@ underlying value to an independent SQL answer.
 - **AC-24** (question 12): Given the Bulk deals screen with "All bulk deals", when it loads, then Manhattan has the most bulk-deal dollar volume ($16.13B), the "Mixed" category row shows $13.56B, and the category rows add up to the bulk total of $28.15B.
 
 ## Out of scope
+
+- **Price per square foot.** Condo and co-op sales never record square
+  footage, so premiums are measured on sale price.
+- **Forecasts.** The dashboard shows what happened from January 2023 to
+  September 2026; it does not predict 2027 prices or volumes.
+- **Property or address lookup.** No search for a single property, address
+  or block; every figure is an aggregate.
+- **Sales under $50,000, and stand-alone parking and storage units.** These
+  are left out of every figure (see the market sale rule).
+- **Inflation adjustment.** All prices are nominal dollars as recorded.
+- **Data after September 30, 2026, and live refresh.** The figures cover the
+  sales record as it stands; new sales are not loaded.
+- **Borough filters on the Property premiums and Overview screens.**
+  Premiums and the overview tiles are citywide.
