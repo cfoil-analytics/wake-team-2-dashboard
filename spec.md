@@ -204,4 +204,33 @@ counts only bulk deals of that size in the numerator.
 
 ## Acceptance criteria
 
+Values come from the `cornerstone` database as of November 2026, under the
+definitions above. Dollar figures are shown rounded; tests compare the
+underlying value to an independent SQL answer.
+
+- **AC-1** (question 1): Given the Market pulse screen with "All boroughs", when it loads, then the quarterly chart shows 15 quarters, Q1 2023 through Q3 2026.
+- **AC-2** (question 1): Given the Market pulse screen with "All boroughs", when it loads, then Q1 2023 shows 10,280 market deals and a median sale price of $775,000, and Q3 2026 shows 11,997 market deals and a median of $915,000.
+- **AC-3** (question 1): Given the Overview screen, when it loads, then the market direction tile shows a Jan–Sep 2026 median sale price of $900,000, up 4.65% on Jan–Sep 2025 ($860,000).
+- **AC-4** (question 2): Given the Market pulse screen with "All boroughs", when it loads, then Jan–Sep dollar volume shows $55.55B (2023), $56.65B (2024), $65.25B (2025) and $70.70B (2026), with year-on-year changes of +1.97%, +15.18% and +8.35%.
+- **AC-5** (question 2): Given the Market pulse screen, when the viewer selects Brooklyn, then Jan–Sep 2026 dollar volume shows $17.48B.
+- **AC-6** (question 2): Given every market sale from Q1 2023 to Q3 2026, when dollar volume is totaled, then it equals $313.33B across 177,904 deals (from 186,829 sale rows), each bulk deal counted once, and never the row total of $445.7B.
+- **AC-7** (question 2): Given any screen, when it loads, then it shows the sentence "We counted each deal once at its sale price, using sales of $50,000 or more and leaving out stand-alone parking spaces and storage units."
+- **AC-8** (question 3): Given the Market pulse screen, when the viewer selects any borough in the dropdown, then the borough comparison chart still shows all five boroughs, with Q3 2026 at 3,782 deals and a $1,280,000 median for Manhattan and 881 deals and a $650,000 median for the Bronx.
+- **AC-9** (question 3): Given any quarter, when the five boroughs' market deals are added up, then the total equals the "All boroughs" market deals for that quarter.
+- **AC-10** (question 4): Given the Neighborhood momentum screen with "All boroughs", when it loads, then 191 neighborhoods are eligible, each deal-change list shows 10 neighborhoods, the top is Arden Heights (+81.82%) and the bottom is South Beach (−38.16%).
+- **AC-11** (question 4): Given a neighborhood with fewer than 50 market deals in either 12-month period, when the Neighborhood momentum screen loads, then that neighborhood appears in no ranking and no momentum group.
+- **AC-12** (question 4): Given the Neighborhood momentum screen, when the viewer selects Staten Island, then every ranked neighborhood is in Staten Island and is drawn from its 28 eligible neighborhoods.
+- **AC-13** (question 5): Given the Neighborhood momentum screen with "All boroughs", when it loads, then the price-change lists show Holliswood at the top (+97.05%) and Javits Center at the bottom (−41.76%).
+- **AC-14** (question 6): Given the Neighborhood momentum screen with "All boroughs", when it loads, then 51 neighborhoods are Gaining, 25 Losing and 115 Mixed, totaling 191.
+- **AC-15** (question 6): Given the Overview screen, when it loads, then the momentum tile shows 51 Gaining and 25 Losing.
+- **AC-16** (question 7): Given the Property premiums screen with Jan–Sep 2026 selected, when it loads, then 12 major categories are shown, Store Buildings has the highest premium (+192.22%) and Walkup Co-ops the lowest (−55.83%).
+- **AC-17** (question 7): Given the Property premiums screen, when the viewer selects Jan–Sep 2023, then Store Buildings shows a premium of +162.83%.
+- **AC-18** (question 7): Given the Overview screen, when it loads, then the top-premium tile shows Store Buildings at +192.22%.
+- **AC-19** (question 8): Given the Property premiums screen, when any year is selected, then the premium-shift chart is unchanged and shows Store Buildings with the largest rise (+29.39 points) and Walkup Rentals with the largest fall (−28.19 points).
+- **AC-20** (question 9): Given the Property premiums screen, when it loads, then the new-construction chart shows 8 categories, Elevator Condos at +19.63%, Walkup Condos highest (+50.84%), 2–10 Unit Condos lowest (−19.43%), and no Elevator Co-ops row (fewer than 100 newer-building deals).
+- **AC-21** (question 10): Given the Bulk deals screen with "All bulk deals", when it loads, then Q1 2023 shows bulk deals at 2.48% of market deals and 9.05% of dollar volume, and Q3 2026 shows 2.22% and 6.92%.
+- **AC-22** (question 11): Given the Bulk deals screen, when the viewer selects "All bulk deals", then the Jan–Sep bulk share of dollar volume shows 7.2%, 8.0%, 10.0% and 8.8% for 2023–2026; when the viewer selects "Large bundles", it shows 0.6%, 0.5%, 1.7% and 0.3%.
+- **AC-23** (question 11): Given the Overview screen, when it loads, then the bulk-share tile shows 8.8% for Jan–Sep 2026 against 7.2% for Jan–Sep 2023.
+- **AC-24** (question 12): Given the Bulk deals screen with "All bulk deals", when it loads, then Manhattan has the most bulk-deal dollar volume ($16.13B), the "Mixed" category row shows $13.56B, and the category rows add up to the bulk total of $28.15B.
+
 ## Out of scope
