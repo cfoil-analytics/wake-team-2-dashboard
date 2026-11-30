@@ -54,8 +54,8 @@ and has that shifted over the past few years?**
 
 A premium is measured on sale price, not price per square foot: condo and
 co-op sales never record square footage, and they are about half the market.
-"Major category" means a building class category with at least 1,500 market
-deals.
+"Major category" means a building class category with at least 1,500
+single-property market deals (12 categories).
 
 7. For each major property category, what is the median sale price in
    January–September of each year, and how far above or below the all-market
