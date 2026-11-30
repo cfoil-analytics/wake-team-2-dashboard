@@ -12,6 +12,22 @@ dashboard is finished, the team makes the look its own in Make it yours
 
 ## Screens
 
+**Work in progress (step 1, Charts).** Decisions so far; the finished table
+replaces this block.
+
+| # | Question | Chart | Status |
+|---|---|---|---|
+| 1 | Deals and median price by quarter | One line chart, both measures indexed to 100 at Q1 2023, each line labeled at its end. Two KPI tiles above (latest deals and latest median price, each with change since 2023). Headline states the answer. | Agreed |
+| 2 | Jan–Sep dollar volume by year | One line across 2023–2026, each point labeled with its value and % change on the prior year. One KPI tile: Jan–Sep 2026 volume with change vs 2025. | Agreed |
+| 3 | Same trend in each borough | Five small side-by-side line charts, one per borough, same indexed format and same scale as question 1. Ignores the borough filter. No KPI tiles. | Agreed |
+| 4 | Top and bottom 10 neighborhoods by deal change | One diverging horizontal bar chart: top 10 above (accent, bars right), bottom 10 below (red, bars left), shared axis with a zero line, each bar labeled to one decimal, no x-axis, no gridlines. Two KPI tiles (largest rise, largest fall); the 191 eligible neighborhoods go in the caption. Needs a new "diverging bar" row in the chart table and probably a helper in `charts.py`. | Agreed |
+| 5 | Top and bottom 10 neighborhoods by price change | Proposed: same diverging format as question 4; two KPI tiles (largest price rise, largest fall); caption notes 191 eligible and single-property deals only. | Proposed, not yet answered |
+| 6–12 | | | Not yet discussed |
+
+Overview tiles (from the spec): Jan–Sep 2026 dollar volume and median price
+vs 2025 · neighborhoods Gaining / Losing · top premium category · bulk share
+of dollars, 2026 vs 2023.
+
 <One text wireframe per screen, with the framed question each section
 answers and the chart chosen for it. Drawn with `/dashkit:design`.>
 
