@@ -34,6 +34,21 @@ cooling off since 2023?**
 3. Does that trend hold in every borough, or is one borough driving the
    citywide picture?
 
+**Brief question 2: Which neighborhoods are gaining momentum, and which are
+losing it?**
+
+Each comparison sets the latest 12 months (October 2025–September 2026)
+against the 12 months before (October 2024–September 2025). A neighborhood is
+ranked only if it has at least 50 market deals in each period (191 of 256
+neighborhoods qualify).
+
+4. Which 10 neighborhoods had the largest percent increase in market deals,
+   and which 10 had the largest decrease?
+5. Which 10 neighborhoods had the largest percent rise in median sale price,
+   and which 10 had the largest fall?
+6. Which neighborhoods rose on both deal count and median price (clear
+   momentum), and which fell on both (clear loss of momentum)?
+
 ## Metric definitions
 
 ## Data sources
