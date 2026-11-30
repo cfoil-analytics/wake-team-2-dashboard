@@ -137,6 +137,71 @@ course server (one row of `sale` = one recorded sale of one property).
 
 ## Screens and interactions
 
+Five screens: an overview, then one screen per brief question. Every screen
+states what was counted and what was left out (the one-sentence rule under
+`## Metric definitions`).
+
+### 1. Overview
+
+Answers no framed question on its own; it shows one headline per brief
+question, each taken from a metric defined above.
+
+- **Market direction:** Jan–Sep 2026 dollar volume and median sale price,
+  each with its % change against Jan–Sep 2025 (questions 1–2).
+- **Neighborhood momentum:** the number of neighborhoods Gaining and the
+  number Losing (question 6).
+- **Top premium:** the major category with the highest premium in
+  Jan–Sep 2026 (question 7).
+- **Bulk share:** bulk-deal share of dollar volume, Jan–Sep 2026 against
+  Jan–Sep 2023 (question 11).
+
+Filters: none.
+
+### 2. Market pulse (questions 1–3)
+
+- Question 1: market deals and median sale price by quarter, Q1 2023–Q3 2026.
+- Question 2: dollar volume for Jan–Sep of each year, with the % change on
+  the prior year.
+- Question 3: the same quarterly deal and median-price trend for each of the
+  five boroughs side by side; this chart ignores the borough filter.
+
+Filters: borough dropdown ("All boroughs" by default, or one of the five);
+it redraws the question 1 and question 2 figures for that borough.
+
+### 3. Neighborhood momentum (questions 4–6)
+
+- Question 4: top 10 and bottom 10 eligible neighborhoods by deal change.
+- Question 5: top 10 and bottom 10 eligible neighborhoods by price change.
+- Question 6: every eligible neighborhood with its momentum group (Gaining,
+  Losing, Mixed) and the count in each group.
+
+Filters: borough dropdown ("All boroughs" by default); picking a borough
+re-ranks within that borough's eligible neighborhoods. When fewer than 20
+qualify, each list shows all of them ranked, without repeating any.
+
+### 4. Property premiums (questions 7–9)
+
+- Question 7: median sale price and premium for each major category in the
+  selected Jan–Sep year.
+- Question 8: premium shift, Jan–Sep 2023 to Jan–Sep 2026, for each major
+  category; ignores the year filter.
+- Question 9: new-construction premium for each qualifying category; ignores
+  the year filter.
+
+Filters: year dropdown (Jan–Sep 2023, 2024, 2025, 2026; default 2026),
+applied to question 7 only.
+
+### 5. Bulk deals (questions 10–12)
+
+- Question 10: bulk share of market deals and of dollar volume by quarter.
+- Question 11: bulk share of dollar volume for Jan–Sep of each year.
+- Question 12: bulk-deal dollar volume by borough and by category (with the
+  "Mixed" row).
+
+Filters: bundle-size toggle (All bulk deals by default, Small bundles 2–5,
+Large bundles 6+), applied to every figure on the screen; each share then
+counts only bulk deals of that size in the numerator.
+
 ## Acceptance criteria
 
 ## Out of scope
