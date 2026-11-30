@@ -65,6 +65,21 @@ deals.
 9. Within each major category, do buyers pay more for newer buildings (built
    2015 or later) than for older ones, and how large is that gap?
 
+**Brief question 4: How much of the market's activity comes from large deals
+that bundle many properties together, and is that share growing?**
+
+A bulk deal is one sale that covers two or more properties; it is counted once
+at its deal price (the exact rule for grouping rows into a deal is under
+`## Metric definitions`). Small bundles cover 2–5 properties; large bundles
+cover 6 or more.
+
+10. Each quarter from Q1 2023 to Q3 2026, what share of market deals and of
+    dollar volume comes from bulk deals?
+11. Comparing January–September of 2023, 2024, 2025 and 2026, is the bulk
+    share of dollar volume growing, for small bundles and for large bundles?
+12. Which boroughs and which property categories account for the most
+    bulk-deal dollar volume?
+
 ## Metric definitions
 
 ## Data sources
