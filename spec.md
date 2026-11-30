@@ -20,6 +20,20 @@ Source brief: `brief.md` (Dana Whitfield, VP of Acquisitions, Cornerstone Proper
 
 ## Framed questions
 
+The sales record runs from January 1, 2023 to September 30, 2026, so 2026 is
+a partial year: every year-over-year comparison uses equal periods. "Market
+sale" and "deal counted once" are defined under `## Metric definitions`.
+
+**Brief question 1: Is the market getting stronger, holding steady, or
+cooling off since 2023?**
+
+1. Quarter by quarter, from Q1 2023 through Q3 2026, how have the number of
+   market sales (each deal counted once) and the median sale price changed?
+2. Comparing January–September of 2023, 2024, 2025 and 2026, is total dollar
+   volume (each deal counted once) up or down, and by what percent each year?
+3. Does that trend hold in every borough, or is one borough driving the
+   citywide picture?
+
 ## Metric definitions
 
 ## Data sources
