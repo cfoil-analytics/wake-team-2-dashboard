@@ -49,6 +49,22 @@ neighborhoods qualify).
 6. Which neighborhoods rose on both deal count and median price (clear
    momentum), and which fell on both (clear loss of momentum)?
 
+**Brief question 3: What kinds of property are buyers paying a premium for,
+and has that shifted over the past few years?**
+
+A premium is measured on sale price, not price per square foot: condo and
+co-op sales never record square footage, and they are about half the market.
+"Major category" means a building class category with at least 1,500 market
+deals.
+
+7. For each major property category, what is the median sale price in
+   January–September of each year, and how far above or below the all-market
+   median is it (premium or discount, in %)?
+8. Which categories' premium grew or shrank the most between
+   January–September 2023 and January–September 2026?
+9. Within each major category, do buyers pay more for newer buildings (built
+   2015 or later) than for older ones, and how large is that gap?
+
 ## Metric definitions
 
 ## Data sources
