@@ -82,7 +82,58 @@ cover 6 or more.
 
 ## Metric definitions
 
+Two base rules apply to every figure.
+
+- **Market sale:** a row of `sale` with `sale_price` of $50,000 or more,
+  excluding stand-alone parking and storage (building class categories
+  `44 CONDO PARKING` and `47 CONDO NON-BUSINESS STORAGE`). This drops $0 and
+  token-price transfers and the parking or storage rows that repeat an
+  apartment's price.
+- **Deal:** market-sale rows that share `sale_date`, `sale_price`,
+  `borough_id` and `block` are one deal, counted once at its `sale_price`
+  (each row of a bulk sale carries the whole deal price). A deal with one row
+  is a single-property deal; with two or more, a bulk deal (small bundle:
+  2–5 properties; large bundle: 6 or more). A deal never spans two
+  neighborhoods, so it takes its rows' `neighborhood_id`. Its category is
+  the rows' category when they all share one, otherwise "Mixed".
+
+In one sentence, for the committee: *"We counted each deal once at its sale
+price, using sales of $50,000 or more and leaving out stand-alone parking
+spaces and storage units."*
+
+Periods: quarter = calendar quarter of `sale_date`; Jan–Sep year = January 1
+to September 30 of that year; latest 12 months = 2025-10-01 to 2026-09-30;
+prior 12 months = 2024-10-01 to 2025-09-30.
+
+| Metric | Formula | Granularity | Filters | Source |
+|---|---|---|---|---|
+| Market deals | Count of deals | One row per period (quarter or Jan–Sep year), optionally per borough or neighborhood | Market sales; Q1 2023–Q3 2026 | `sale.sale_date`, `sale_price`, `borough_id`, `block`, `neighborhood_id`, `category_id` |
+| Median sale price | Median of deal `sale_price` | One row per period, optionally per borough, neighborhood or category | Market sales; single-property deals only | `sale.sale_price`, `sale_date`, grouping columns above |
+| Dollar volume | Sum of deal `sale_price` (each deal once) | One row per period, optionally per borough | Market sales; all deals | `sale.sale_price`, `sale_date`, `borough_id`, `block` |
+| Dollar volume change | Jan–Sep dollar volume of year ÷ same of prior year − 1 | One row per year 2024–2026 | Jan–Sep only | Dollar volume |
+| Neighborhood deal change | Market deals in latest 12 months ÷ prior 12 months − 1 | One row per neighborhood | At least 50 market deals in each period (191 neighborhoods) | `sale.neighborhood_id` → `neighborhood.neighborhood_name`, `borough_id` → `borough.borough_name` |
+| Neighborhood price change | Median sale price in latest 12 months ÷ prior 12 months − 1 | One row per neighborhood | Same eligibility; single-property deals | As above |
+| Momentum group | "Gaining" if deal change > 0 and price change > 0; "Losing" if both < 0; otherwise "Mixed" | One row per eligible neighborhood | As above | Neighborhood deal change, neighborhood price change |
+| Category median price | Median sale price for the category | One row per major category per Jan–Sep year | Single-property deals; major category = 1,500 or more single-property market deals in Q1 2023–Q3 2026 (12 categories) | `sale.category_id` → `building_class_category.category_name` |
+| Category premium | Category median price ÷ all-market median price (same Jan–Sep year) − 1 | One row per major category per Jan–Sep year | As above | Category median price, median sale price |
+| Premium shift | Category premium Jan–Sep 2026 − category premium Jan–Sep 2023, in percentage points | One row per major category | As above | Category premium |
+| New-construction premium | Median price, built 2015 or later ÷ median price, built before 2015 − 1 | One row per major category | Single-property deals, Q1 2023–Q3 2026; `year_built` between 1800 and the sale year (otherwise excluded); shown only where both groups have at least 100 deals (8 categories) | `sale.year_built`, `category_id`, `sale_price` |
+| Bulk share of deals | Bulk deals ÷ market deals | One row per quarter, or per Jan–Sep year | Market sales | Deal grouping |
+| Bulk share of dollars | Bulk-deal dollar volume ÷ dollar volume, total and split small bundle / large bundle | One row per quarter, or per Jan–Sep year (with bundle size) | Market sales | Deal grouping |
+| Bulk dollars by borough | Sum of bulk-deal `sale_price` | One row per borough | Market sales; bulk deals; Q1 2023–Q3 2026 | `sale.borough_id` → `borough.borough_name` |
+| Bulk dollars by category | Sum of bulk-deal `sale_price`; mixed-category deals in their own "Mixed" row | One row per category (plus "Mixed") | Market sales; bulk deals; Q1 2023–Q3 2026 | `sale.category_id` → `building_class_category.category_name` |
+
 ## Data sources
+
+All tables are in the `public` schema of the `cornerstone` database on the
+course server (one row of `sale` = one recorded sale of one property).
+
+| Table | Columns used |
+|---|---|
+| `sale` | `sale_id`, `sale_date`, `sale_price`, `borough_id`, `block`, `neighborhood_id`, `category_id`, `year_built` |
+| `borough` | `borough_id`, `borough_name` |
+| `neighborhood` | `neighborhood_id`, `borough_id`, `neighborhood_name` |
+| `building_class_category` | `category_id`, `category_name` |
 
 ## Screens and interactions
 
