@@ -300,3 +300,29 @@ def new_construction_premium(engine: sqlalchemy.Engine) -> pd.DataFrame:
     df = read_sql(engine, sql)
     df["premium"] = df["median_new"] / df["median_old"] - 1
     return df.sort_values("premium", ascending=False).reset_index(drop=True)
+
+# Bundle sizes for the bulk figures: the fewest and most properties in a deal.
+BUNDLE_SIZES = {"all": (2, 1_000_000), "small": (2, 5), "large": (6, 1_000_000)}
+
+
+def bulk_share_by_quarter(engine: sqlalchemy.Engine, bundle: str = "all") -> pd.DataFrame:
+    """Bulk deals as a share of the market, for each quarter, Q1 2023 to Q3 2026.
+
+    `bundle` picks which bulk deals count: "all" (2 or more properties),
+    "small" (2 to 5) or "large" (6 or more). One row per quarter. Columns:
+    quarter_start, deals_share (bulk deals / all market deals) and
+    dollars_share (bulk dollars / all dollar volume), as fractions: 0.0248
+    is 2.48%.
+    """
+    low, high = BUNDLE_SIZES[bundle]
+    sql = DEALS_SQL + """
+        SELECT date_trunc('quarter', sale_date)::date AS quarter_start,
+               COUNT(*) FILTER (WHERE n_rows BETWEEN :low AND :high)::float8
+                   / COUNT(*) AS deals_share,
+               COALESCE(SUM(sale_price) FILTER (WHERE n_rows BETWEEN :low AND :high), 0)::float8
+                   / SUM(sale_price)::float8 AS dollars_share
+        FROM deals
+        GROUP BY 1
+        ORDER BY 1
+    """
+    return read_sql(engine, sql, {"low": low, "high": high})
