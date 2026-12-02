@@ -11,7 +11,7 @@ import datetime
 import pytest
 
 from conftest import scalar
-from dashboard.metrics import bulk_share_by_quarter
+from dashboard.metrics import bulk_share_by_quarter, bulk_share_jan_sep
 
 # Every market-sale row with the number of rows in its deal (n). Written here
 # on its own so the tests do not borrow the app's SQL.
@@ -70,3 +70,38 @@ def test_small_and_large_bundles_add_up_to_all_bulk(engine):
     for column in ("deals_share", "dollars_share"):
         gap = (small[column] + large[column] - both[column]).abs()
         assert (gap < 1e-9).all()
+
+
+def _percent(df, column):
+    return [round(float(v) * 100, 1) for v in df.sort_values("year")[column]]
+
+
+def test_ac22_all_bulk_and_large_bundle_shares_by_year(engine):
+    everything = bulk_share_jan_sep(engine, "all")
+    large = bulk_share_jan_sep(engine, "large")
+    assert list(everything.sort_values("year")["year"]) == [2023, 2024, 2025, 2026]
+    assert _percent(everything, "dollars_share") == [7.2, 8.0, 10.0, 8.8]
+    assert _percent(large, "dollars_share") == [0.6, 0.5, 1.7, 0.3]
+
+
+def test_ac23_bulk_share_2026_vs_2023(engine):
+    df = bulk_share_jan_sep(engine, "all").set_index("year")
+    assert round(float(df.loc[2026, "dollars_share"]) * 100, 1) == 8.8
+    assert round(float(df.loc[2023, "dollars_share"]) * 100, 1) == 7.2
+
+
+@pytest.mark.parametrize("bundle, low, high", [("all", 2, 10**6), ("small", 2, 5), ("large", 6, 10**6)])
+def test_bulk_share_by_year_reconciles_to_sql(engine, bundle, low, high):
+    df = bulk_share_jan_sep(engine, bundle).set_index("year")
+    for year in (2023, 2026):
+        deals, dollars = (
+            float(scalar(engine, f"""
+                SELECT SUM({part}) FILTER (WHERE n BETWEEN {low} AND {high})
+                       / SUM({part})
+                FROM ({ROWS}) r
+                WHERE sale_date BETWEEN DATE '{year}-01-01' AND DATE '{year}-09-30'
+            """))
+            for part in ("1.0 / n", "sale_price / n")
+        )
+        assert round(float(df.loc[year, "deals_share"]), 6) == round(deals, 6)
+        assert round(float(df.loc[year, "dollars_share"]), 6) == round(dollars, 6)
