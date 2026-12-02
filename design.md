@@ -12,8 +12,8 @@ dashboard is finished, the team makes the look its own in Make it yours
 
 ## Screens
 
-**Work in progress (step 1, Charts).** Decisions so far; the finished table
-replaces this block.
+**Chart choices (step 1, agreed).** One row per framed question; the drawings
+for each screen follow below once step 2 is done.
 
 | # | Question | Chart | Status |
 |---|---|---|---|
@@ -28,10 +28,11 @@ replaces this block.
 | 9 | New-construction premium | Ranked horizontal bars, 8 qualifying categories, premium labeled to one decimal; below-zero in muted blue-gray; top accent, rest gray. Hover shows newer and older median prices (the data layer must return both medians). Caption: Elevator Co-ops left out (fewer than 100 newer-building deals); gap may partly reflect location, since newer buildings cluster in different neighborhoods (an assumption, not tested). No tiles. | Agreed |
 | 10 | Bulk share by quarter | Line chart, 15 quarters, y-axis from 0: share of dollar volume (accent) and share of deals (gray), each labeled at its end. Three KPI tiles: Q3 2026 share of deals and of dollars (each with change vs Q1 2023) and total bulk dollars ($28.15B). The bundle-size toggle sits directly above this chart with a note that it applies to every chart on the screen: an exception to the sidebar rule. | Agreed |
 | 11 | Bulk share of dollars, Jan–Sep by year | Follows the bundle-size toggle, as the spec says. On "All bulk deals": two lines on one chart (small bundles and large bundles), with the all-bulk total (7.2%, 8.0%, 10.0%, 8.8%) in the headline. On "Small bundles" or "Large bundles": only that line. Each point labeled to one decimal; y-axis from 0. Caption: the 2025 large-bundle figure is driven by three Manhattan deals totaling $686M (63% of that year's large-bundle dollars); without them it would be about 0.6%. | Agreed; no spec change |
-| 12 | Bulk dollars by borough and by category | Not yet discussed. | Open |
+| 12 | Bulk dollars by borough and by category | Two ranked horizontal bar charts, stacked: borough on top (Manhattan in accent, others gray), category below. Each bar labeled with dollars and share of bulk dollars ("$16.1B (57%)"). On the category chart, "Mixed" is pinned to the bottom in light gray, apart from the ranking; the caption notes it is about 48% of bulk dollars (computed from the selected toggle). No KPI tiles. Follows the bundle-size toggle. | Agreed |
 
-Open items: the chart table above needs rows for the diverging bar
-(question 4), scatter (6) and dumbbell (8), and Helen should see them.
+To do before building: add rows to the chart table in "Style rules" for the
+diverging bar (question 4), scatter (6) and dumbbell (8), and show them to
+Helen.
 
 Overview tiles (from the spec): Jan–Sep 2026 dollar volume and median price
 vs 2025 · neighborhoods Gaining / Losing · top premium category · bulk share
