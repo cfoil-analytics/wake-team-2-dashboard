@@ -28,7 +28,7 @@ charts.kpi_row([
              f"of {int(momentum.sum())} eligible neighborhoods."},
     {"label": "Top premium", "value": top["category_name"], "kind": "text",
      "delta": top["premium"], "delta_kind": "change",
-     "note": f"Highest median price over the market median, Jan–Sep 2026."},
+     "note": "Highest premium over the market median, Jan–Sep 2026."},
     {"label": "Bulk share of dollars", "value": bulk.loc[2026], "kind": "percent",
      "delta": (bulk.loc[2026] - bulk.loc[2023]) * 100, "delta_kind": "points",
      "versus": "vs Jan–Sep 2023",
