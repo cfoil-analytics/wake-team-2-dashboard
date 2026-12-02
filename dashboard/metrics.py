@@ -356,7 +356,16 @@ def bulk_dollars_by_borough(engine: sqlalchemy.Engine, bundle: str = "all") -> p
     (2 to 5 properties) or "large" (6 or more). One row per borough with bulk
     deals. Columns: borough_name, bulk_dollars.
     """
-    raise NotImplementedError("Issue #16")
+    low, high = BUNDLE_SIZES[bundle]
+    sql = DEALS_SQL + """
+        SELECT b.borough_name, SUM(d.sale_price)::float8 AS bulk_dollars
+        FROM deals d
+        JOIN borough b ON b.borough_id = d.borough_id
+        WHERE d.n_rows BETWEEN :low AND :high
+        GROUP BY b.borough_name
+        ORDER BY bulk_dollars DESC
+    """
+    return read_sql(engine, sql, {"low": low, "high": high})
 
 
 def bulk_dollars_by_category(engine: sqlalchemy.Engine, bundle: str = "all") -> pd.DataFrame:
@@ -366,4 +375,14 @@ def bulk_dollars_by_category(engine: sqlalchemy.Engine, bundle: str = "all") -> 
     properties share one, otherwise in a row called "Mixed". `bundle` is "all",
     "small" or "large". Columns: category_name, bulk_dollars.
     """
-    raise NotImplementedError("Issue #16")
+    low, high = BUNDLE_SIZES[bundle]
+    sql = DEALS_SQL + """
+        SELECT COALESCE(c.category_name, 'Mixed') AS category_name,  -- no category = Mixed
+               SUM(d.sale_price)::float8 AS bulk_dollars
+        FROM deals d
+        LEFT JOIN building_class_category c ON c.category_id = d.category_id
+        WHERE d.n_rows BETWEEN :low AND :high
+        GROUP BY 1
+        ORDER BY bulk_dollars DESC
+    """
+    return read_sql(engine, sql, {"low": low, "high": high})
