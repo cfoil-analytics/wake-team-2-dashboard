@@ -360,6 +360,17 @@ def show(fig: go.Figure) -> None:
     st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
 
 
+COMMITTEE_SENTENCE = (
+    "We counted each deal once at its sale price, using sales of $50,000 or "
+    "more and leaving out stand-alone parking spaces and storage units."
+)
+
+
+def committee_sentence() -> None:
+    """The one sentence every screen ends with: what was counted and left out."""
+    raise NotImplementedError("Issue #17")
+
+
 def nothing_to_show(what: str = "these filters") -> None:
     """The note shown when a filter leaves no rows."""
     st.info(f"No data for {what}. Widen the filters to see results.")
