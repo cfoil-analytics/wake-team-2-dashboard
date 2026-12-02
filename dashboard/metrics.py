@@ -269,4 +269,34 @@ def new_construction_premium(engine: sqlalchemy.Engine) -> pd.DataFrame:
     deals_old, median_new, median_old and premium (median_new / median_old - 1,
     a fraction: 0.1963 is +19.63%).
     """
-    raise NotImplementedError("Issue #13")
+    sql = DEALS_SQL + """
+        , singles AS (
+            SELECT sale_date, sale_price, category_id, year_built
+            FROM deals
+            WHERE n_rows = 1 AND category_id IS NOT NULL
+        ),
+        major AS (
+            SELECT category_id FROM singles GROUP BY category_id HAVING COUNT(*) >= 1500
+        ),
+        built AS (
+            -- a believable year built: 1800 up to the year of the sale
+            SELECT sale_price, category_id, year_built FROM singles
+            WHERE year_built BETWEEN 1800 AND EXTRACT(YEAR FROM sale_date)
+        )
+        SELECT c.category_name,
+               COUNT(*) FILTER (WHERE b.year_built >= 2015) AS deals_new,
+               COUNT(*) FILTER (WHERE b.year_built < 2015) AS deals_old,
+               (percentile_cont(0.5) WITHIN GROUP (ORDER BY b.sale_price)
+                   FILTER (WHERE b.year_built >= 2015))::float8 AS median_new,
+               (percentile_cont(0.5) WITHIN GROUP (ORDER BY b.sale_price)
+                   FILTER (WHERE b.year_built < 2015))::float8 AS median_old
+        FROM built b
+        JOIN major USING (category_id)
+        JOIN building_class_category c USING (category_id)
+        GROUP BY c.category_name
+        HAVING COUNT(*) FILTER (WHERE b.year_built >= 2015) >= 100
+           AND COUNT(*) FILTER (WHERE b.year_built < 2015) >= 100
+    """
+    df = read_sql(engine, sql)
+    df["premium"] = df["median_new"] / df["median_old"] - 1
+    return df.sort_values("premium", ascending=False).reset_index(drop=True)
