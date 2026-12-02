@@ -38,7 +38,8 @@ def about(engine: sqlalchemy.Engine) -> pd.DataFrame:
 DEALS_SQL = """
     WITH market_rows AS (
         -- market sale: $50,000 or more, no stand-alone parking or storage
-        SELECT s.sale_date, s.sale_price, s.borough_id, s.block
+        SELECT s.sale_date, s.sale_price, s.borough_id, s.block,
+               s.neighborhood_id, s.category_id
         FROM sale s
         JOIN building_class_category c ON c.category_id = s.category_id
         WHERE s.sale_price >= 50000
@@ -47,8 +48,12 @@ DEALS_SQL = """
           AND s.sale_date BETWEEN DATE '2023-01-01' AND DATE '2026-09-30'
     ),
     deals AS (
-        -- rows sharing date, price, borough and block are one deal
-        SELECT sale_date, sale_price, borough_id, block, COUNT(*) AS n_rows
+        -- rows sharing date, price, borough and block are one deal; it takes
+        -- its rows' neighborhood, and their category (empty = "Mixed")
+        SELECT sale_date, sale_price, borough_id, block, COUNT(*) AS n_rows,
+               MIN(neighborhood_id) AS neighborhood_id,
+               CASE WHEN COUNT(DISTINCT category_id) = 1 THEN MIN(category_id) END
+                   AS category_id
         FROM market_rows
         GROUP BY sale_date, sale_price, borough_id, block
     )
@@ -121,6 +126,56 @@ def jan_sep_market(engine: sqlalchemy.Engine, borough: str | None = None) -> pd.
                median_price / LAG(median_price) OVER (ORDER BY year) - 1 AS median_change
         FROM yearly
         ORDER BY year
+    """
+    return read_sql(engine, sql, {"borough": borough})
+
+
+def neighborhood_change(engine: sqlalchemy.Engine, borough: str | None = None) -> pd.DataFrame:
+    """Deal change and price change for each eligible neighborhood.
+
+    Compares the latest 12 months (2025-10-01 to 2026-09-30) with the 12 months
+    before. A neighborhood is eligible, and so appears here, only with at least
+    50 market deals in each period. One row per neighborhood, citywide or for
+    one borough (for example "Staten Island"). Columns: neighborhood_name (as
+    stored, in capitals), borough_name, deals_latest, deals_prior, deal_change,
+    median_latest, median_prior (single-property deals only) and price_change.
+    Changes are fractions: 0.8182 is +81.82%.
+    """
+    sql = DEALS_SQL + """
+        , periods AS (
+            SELECT neighborhood_id, n_rows, sale_price,
+                   CASE WHEN sale_date BETWEEN DATE '2025-10-01' AND DATE '2026-09-30'
+                        THEN 'latest'
+                        WHEN sale_date BETWEEN DATE '2024-10-01' AND DATE '2025-09-30'
+                        THEN 'prior' END AS period
+            FROM deals
+        ),
+        per_neighborhood AS (
+            SELECT neighborhood_id,
+                   COUNT(*) FILTER (WHERE period = 'latest') AS deals_latest,
+                   COUNT(*) FILTER (WHERE period = 'prior') AS deals_prior,
+                   -- medians use single-property deals only (one row in the deal)
+                   (percentile_cont(0.5) WITHIN GROUP (ORDER BY sale_price)
+                       FILTER (WHERE period = 'latest' AND n_rows = 1))::float8
+                       AS median_latest,
+                   (percentile_cont(0.5) WITHIN GROUP (ORDER BY sale_price)
+                       FILTER (WHERE period = 'prior' AND n_rows = 1))::float8
+                       AS median_prior
+            FROM periods
+            WHERE period IS NOT NULL
+            GROUP BY neighborhood_id
+        )
+        SELECT n.neighborhood_name, b.borough_name,
+               p.deals_latest, p.deals_prior,
+               p.deals_latest::float8 / p.deals_prior - 1 AS deal_change,
+               p.median_latest, p.median_prior,
+               p.median_latest / p.median_prior - 1 AS price_change
+        FROM per_neighborhood p
+        JOIN neighborhood n ON n.neighborhood_id = p.neighborhood_id
+        JOIN borough b ON b.borough_id = n.borough_id
+        WHERE p.deals_latest >= 50 AND p.deals_prior >= 50
+          AND (CAST(:borough AS text) IS NULL OR b.borough_name = :borough)
+        ORDER BY n.neighborhood_name
     """
     return read_sql(engine, sql, {"borough": borough})
 
