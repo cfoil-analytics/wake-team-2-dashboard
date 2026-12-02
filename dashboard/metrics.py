@@ -30,3 +30,35 @@ def about(engine: sqlalchemy.Engine) -> pd.DataFrame:
     """What this database is, in one row. Every course database has it."""
     return read_sql(engine, "SELECT display_name, description, granularity FROM meta.about")
 
+
+def deal_totals(engine: sqlalchemy.Engine) -> pd.DataFrame:
+    """Grand totals for every market sale, Q1 2023 to Q3 2026, in one row.
+
+    Columns: sale_rows (rows in `sale` that pass the market-sale rule),
+    deals (those rows grouped into deals and counted once each), and
+    dollar_volume (the sum of each deal's sale_price, each deal once).
+    """
+    sql = """
+        WITH market_rows AS (
+            -- market sale: $50,000 or more, no stand-alone parking or storage
+            SELECT s.sale_date, s.sale_price, s.borough_id, s.block
+            FROM sale s
+            JOIN building_class_category c ON c.category_id = s.category_id
+            WHERE s.sale_price >= 50000
+              AND c.category_name NOT IN ('44 CONDO PARKING',
+                                          '47 CONDO NON-BUSINESS STORAGE')
+              AND s.sale_date BETWEEN DATE '2023-01-01' AND DATE '2026-09-30'
+        ),
+        deals AS (
+            -- rows sharing date, price, borough and block are one deal
+            SELECT sale_date, sale_price, borough_id, block, COUNT(*) AS n_rows
+            FROM market_rows
+            GROUP BY sale_date, sale_price, borough_id, block
+        )
+        SELECT SUM(n_rows)::bigint AS sale_rows,
+               COUNT(*)::bigint AS deals,
+               SUM(sale_price)::numeric AS dollar_volume
+        FROM deals
+    """
+    return read_sql(engine, sql)
+
