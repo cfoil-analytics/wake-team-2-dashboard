@@ -30,3 +30,13 @@ def about(engine: sqlalchemy.Engine) -> pd.DataFrame:
     """What this database is, in one row. Every course database has it."""
     return read_sql(engine, "SELECT display_name, description, granularity FROM meta.about")
 
+
+def deal_totals(engine: sqlalchemy.Engine) -> pd.DataFrame:
+    """Grand totals for every market sale, Q1 2023 to Q3 2026, in one row.
+
+    Columns: sale_rows (rows in `sale` that pass the market-sale rule),
+    deals (those rows grouped into deals and counted once each), and
+    dollar_volume (the sum of each deal's sale_price, each deal once).
+    """
+    raise NotImplementedError("Issue #6")
+
