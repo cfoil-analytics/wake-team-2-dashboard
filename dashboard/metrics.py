@@ -348,3 +348,22 @@ def bulk_share_jan_sep(engine: sqlalchemy.Engine, bundle: str = "all") -> pd.Dat
         ORDER BY 1
     """
     return read_sql(engine, sql, {"low": low, "high": high})
+
+def bulk_dollars_by_borough(engine: sqlalchemy.Engine, bundle: str = "all") -> pd.DataFrame:
+    """Bulk-deal dollars in each borough, Q1 2023 to Q3 2026.
+
+    Each bulk deal counts once at its sale price. `bundle` is "all", "small"
+    (2 to 5 properties) or "large" (6 or more). One row per borough with bulk
+    deals. Columns: borough_name, bulk_dollars.
+    """
+    raise NotImplementedError("Issue #16")
+
+
+def bulk_dollars_by_category(engine: sqlalchemy.Engine, bundle: str = "all") -> pd.DataFrame:
+    """Bulk-deal dollars in each property category, Q1 2023 to Q3 2026.
+
+    Each bulk deal counts once at its sale price, in its category when all its
+    properties share one, otherwise in a row called "Mixed". `bundle` is "all",
+    "small" or "large". Columns: category_name, bulk_dollars.
+    """
+    raise NotImplementedError("Issue #16")
