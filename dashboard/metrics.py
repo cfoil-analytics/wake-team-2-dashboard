@@ -39,7 +39,7 @@ DEALS_SQL = """
     WITH market_rows AS (
         -- market sale: $50,000 or more, no stand-alone parking or storage
         SELECT s.sale_date, s.sale_price, s.borough_id, s.block,
-               s.neighborhood_id, s.category_id
+               s.neighborhood_id, s.category_id, s.year_built
         FROM sale s
         JOIN building_class_category c ON c.category_id = s.category_id
         WHERE s.sale_price >= 50000
@@ -53,7 +53,8 @@ DEALS_SQL = """
         SELECT sale_date, sale_price, borough_id, block, COUNT(*) AS n_rows,
                MIN(neighborhood_id) AS neighborhood_id,
                CASE WHEN COUNT(DISTINCT category_id) = 1 THEN MIN(category_id) END
-                   AS category_id
+                   AS category_id,
+               MIN(year_built) AS year_built  -- only meaningful when n_rows = 1
         FROM market_rows
         GROUP BY sale_date, sale_price, borough_id, block
     )
@@ -257,3 +258,45 @@ def premium_shift(engine: sqlalchemy.Engine) -> pd.DataFrame:
     df = first.merge(last, on="category_name", suffixes=("_2023", "_2026"))
     df["shift_points"] = (df["premium_2026"] - df["premium_2023"]) * 100
     return df.sort_values("shift_points", ascending=False).reset_index(drop=True)
+
+def new_construction_premium(engine: sqlalchemy.Engine) -> pd.DataFrame:
+    """Do buildings built in 2015 or later sell for more, by category?
+
+    Single-property deals, Q1 2023 to Q3 2026, in major categories, using only
+    sales whose year built is between 1800 and the sale year. A category is
+    shown only if both groups (built 2015 or later, built before 2015) have at
+    least 100 deals. One row per category. Columns: category_name, deals_new,
+    deals_old, median_new, median_old and premium (median_new / median_old - 1,
+    a fraction: 0.1963 is +19.63%).
+    """
+    sql = DEALS_SQL + """
+        , singles AS (
+            SELECT sale_date, sale_price, category_id, year_built
+            FROM deals
+            WHERE n_rows = 1 AND category_id IS NOT NULL
+        ),
+        major AS (
+            SELECT category_id FROM singles GROUP BY category_id HAVING COUNT(*) >= 1500
+        ),
+        built AS (
+            -- a believable year built: 1800 up to the year of the sale
+            SELECT sale_price, category_id, year_built FROM singles
+            WHERE year_built BETWEEN 1800 AND EXTRACT(YEAR FROM sale_date)
+        )
+        SELECT c.category_name,
+               COUNT(*) FILTER (WHERE b.year_built >= 2015) AS deals_new,
+               COUNT(*) FILTER (WHERE b.year_built < 2015) AS deals_old,
+               (percentile_cont(0.5) WITHIN GROUP (ORDER BY b.sale_price)
+                   FILTER (WHERE b.year_built >= 2015))::float8 AS median_new,
+               (percentile_cont(0.5) WITHIN GROUP (ORDER BY b.sale_price)
+                   FILTER (WHERE b.year_built < 2015))::float8 AS median_old
+        FROM built b
+        JOIN major USING (category_id)
+        JOIN building_class_category c USING (category_id)
+        GROUP BY c.category_name
+        HAVING COUNT(*) FILTER (WHERE b.year_built >= 2015) >= 100
+           AND COUNT(*) FILTER (WHERE b.year_built < 2015) >= 100
+    """
+    df = read_sql(engine, sql)
+    df["premium"] = df["median_new"] / df["median_old"] - 1
+    return df.sort_values("premium", ascending=False).reset_index(drop=True)

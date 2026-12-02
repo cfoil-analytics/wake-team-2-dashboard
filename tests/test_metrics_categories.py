@@ -8,7 +8,7 @@ Category names are stored with their code and in capitals
 """
 
 from conftest import scalar
-from dashboard.metrics import category_premiums, premium_shift
+from dashboard.metrics import category_premiums, new_construction_premium, premium_shift
 
 # Single-property market deals: a market-sale row that is alone in its deal.
 # Written here on its own so the tests do not borrow the app's SQL.
@@ -110,3 +110,57 @@ def test_premium_shift_equals_2026_minus_2023_premium(engine):
     # Shift is in percentage points: 0.1 apart is 10 points.
     expected = (premium(2026) - premium(2023)) * 100
     assert round(float(row["shift_points"]), 4) == round(expected, 4)
+
+# Single-property market deals with a believable year built (1800 up to the
+# sale year), for the new-construction figures.
+BUILT = f"""
+    SELECT x.sale_price, x.category_id, x.year_built
+    FROM (
+        SELECT s.sale_price, s.category_id, s.year_built, s.sale_date,
+               COUNT(*) OVER (
+                   PARTITION BY s.sale_date, s.sale_price, s.borough_id, s.block) AS n
+        FROM sale s
+        JOIN building_class_category c ON c.category_id = s.category_id
+        WHERE s.sale_price >= 50000
+          AND c.category_name NOT IN ('44 CONDO PARKING', '47 CONDO NON-BUSINESS STORAGE')
+          AND s.sale_date BETWEEN DATE '2023-01-01' AND DATE '2026-09-30'
+    ) x
+    WHERE x.n = 1 AND x.year_built BETWEEN 1800 AND EXTRACT(YEAR FROM x.sale_date)
+"""
+
+
+def test_ac20_8_categories_values_and_no_elevator_coops(engine):
+    df = new_construction_premium(engine).sort_values("premium")
+    assert len(df) == 8
+    assert "10 COOPS - ELEVATOR APARTMENTS" not in set(df["category_name"])
+    assert df.iloc[-1]["category_name"] == "12 CONDOS - WALKUP APARTMENTS"
+    assert round(float(df.iloc[-1]["premium"]) * 100, 2) == 50.84
+    assert df.iloc[0]["category_name"] == "15 CONDOS - 2-10 UNIT RESIDENTIAL"
+    assert round(float(df.iloc[0]["premium"]) * 100, 2) == -19.43
+    elevator = df[df["category_name"] == "13 CONDOS - ELEVATOR APARTMENTS"].iloc[0]
+    assert round(float(elevator["premium"]) * 100, 2) == 19.63
+
+
+def test_new_construction_returns_both_medians(engine):
+    df = new_construction_premium(engine)
+    assert (df["deals_new"] >= 100).all() and (df["deals_old"] >= 100).all()
+    expected = df["median_new"] / df["median_old"] - 1
+    assert ((df["premium"] - expected).abs() < 1e-9).all()
+
+
+def test_new_construction_reconciles_to_sql(engine):
+    df = new_construction_premium(engine)
+    row = df[df["category_name"] == "13 CONDOS - ELEVATOR APARTMENTS"].iloc[0]
+    for column, test in (("median_new", ">= 2015"), ("median_old", "< 2015")):
+        independent = scalar(engine, f"""
+            SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY sale_price)
+            FROM ({BUILT}) b JOIN building_class_category c USING (category_id)
+            WHERE c.category_name = '13 CONDOS - ELEVATOR APARTMENTS'
+              AND b.year_built {test}
+        """)
+        assert float(row[column]) == float(independent)
+    deals_new = scalar(engine, f"""
+        SELECT COUNT(*) FROM ({BUILT}) b JOIN building_class_category c USING (category_id)
+        WHERE c.category_name = '13 CONDOS - ELEVATOR APARTMENTS' AND b.year_built >= 2015
+    """)
+    assert int(row["deals_new"]) == int(deals_new)
