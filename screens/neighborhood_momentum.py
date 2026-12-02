@@ -5,7 +5,10 @@ import streamlit as st
 
 from dashboard import charts, loaders
 
-momentum = loaders.neighborhood_momentum()
+borough = st.sidebar.selectbox(
+    "Borough", [loaders.ALL_BOROUGHS] + loaders.BOROUGHS, key="momentum_borough"
+)
+momentum = loaders.neighborhood_momentum(borough)
 
 if momentum.empty:
     charts.nothing_to_show("this borough")
@@ -37,7 +40,10 @@ charts.kpi_row([
 ])
 
 period = "the latest 12 months (Oct 2025 to Sep 2026) against the 12 months before"
-eligible = f"{total} eligible neighborhoods (at least 50 market deals in each period)"
+where = "" if borough == loaders.ALL_BOROUGHS else f" in {borough}"
+eligible = f"{total} eligible neighborhoods{where} (at least 50 market deals in each period)"
+if total < 20:
+    eligible += f". Fewer than 20 qualify, so all {total} are shown, ranked"
 
 # Question 4: change in the number of deals.
 charts.headline(
