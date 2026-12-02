@@ -187,5 +187,11 @@ def neighborhood_momentum(engine: sqlalchemy.Engine, borough: str | None = None)
     "Gaining" if deal change and price change are both above zero, "Losing"
     if both are below zero, otherwise "Mixed".
     """
-    raise NotImplementedError("Issue #10")
+    df = neighborhood_change(engine, borough)
+    both_up = (df["deal_change"] > 0) & (df["price_change"] > 0)
+    both_down = (df["deal_change"] < 0) & (df["price_change"] < 0)
+    df["momentum_group"] = "Mixed"
+    df.loc[both_up, "momentum_group"] = "Gaining"
+    df.loc[both_down, "momentum_group"] = "Losing"
+    return df
 
