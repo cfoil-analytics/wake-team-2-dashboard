@@ -8,7 +8,7 @@ Category names are stored with their code and in capitals
 """
 
 from conftest import scalar
-from dashboard.metrics import category_premiums
+from dashboard.metrics import category_premiums, premium_shift
 
 # Single-property market deals: a market-sale row that is alone in its deal.
 # Written here on its own so the tests do not borrow the app's SQL.
@@ -79,3 +79,34 @@ def test_category_median_reconciles_to_sql(engine):
         ) m
     """)
     assert len(df) == int(major) == 12
+
+
+def test_ac19_largest_rise_store_buildings_and_fall_walkup_rentals(engine):
+    df = premium_shift(engine).sort_values("shift_points")
+    assert len(df) == 12
+    assert df.iloc[-1]["category_name"] == "22 STORE BUILDINGS"
+    assert round(float(df.iloc[-1]["shift_points"]), 2) == 29.39
+    assert df.iloc[0]["category_name"] == "07 RENTALS - WALKUP APARTMENTS"
+    assert round(float(df.iloc[0]["shift_points"]), 2) == -28.19
+
+
+def test_premium_shift_equals_2026_minus_2023_premium(engine):
+    df = premium_shift(engine)
+    row = df[df["category_name"] == "07 RENTALS - WALKUP APARTMENTS"].iloc[0]
+
+    def premium(year):
+        jan_sep = f"sale_date BETWEEN DATE '{year}-01-01' AND DATE '{year}-09-30'"
+        category = scalar(engine, f"""
+            SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY sale_price)
+            FROM ({SINGLES}) s JOIN building_class_category c USING (category_id)
+            WHERE c.category_name = '07 RENTALS - WALKUP APARTMENTS' AND {jan_sep}
+        """)
+        market = scalar(engine, f"""
+            SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY sale_price)
+            FROM ({SINGLES}) s WHERE {jan_sep}
+        """)
+        return float(category) / float(market) - 1
+
+    # Shift is in percentage points: 0.1 apart is 10 points.
+    expected = (premium(2026) - premium(2023)) * 100
+    assert round(float(row["shift_points"]), 4) == round(expected, 4)
