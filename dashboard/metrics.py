@@ -195,3 +195,16 @@ def neighborhood_momentum(engine: sqlalchemy.Engine, borough: str | None = None)
     df.loc[both_down, "momentum_group"] = "Losing"
     return df
 
+
+
+def category_premiums(engine: sqlalchemy.Engine, year: int) -> pd.DataFrame:
+    """Median price and premium for each major category in one Jan-Sep year.
+
+    A major category has 1,500 or more single-property market deals from Q1 2023
+    to Q3 2026. `year` is 2023, 2024, 2025 or 2026, and Jan-Sep means January 1
+    to September 30. Medians use single-property deals only. One row per
+    category. Columns: category_name (as stored, with its code, in capitals),
+    category_median, market_median (all single-property deals that year) and
+    premium (category median / market median - 1, a fraction: 1.9222 is +192.22%).
+    """
+    raise NotImplementedError("Issue #11")
