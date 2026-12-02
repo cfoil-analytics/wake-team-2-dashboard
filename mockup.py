@@ -124,10 +124,11 @@ MARKET_MEDIAN_2026 = 900000
 
 def overview() -> None:
     banner()
-    takeaway("The market is still strengthening: Jan–Sep 2026 dollar volume is up 8.4% on 2025.")
+    volume_change = VOLUME[3] / VOLUME[2] - 1
+    takeaway(f"The market is still strengthening: Jan–Sep 2026 dollar volume is up {volume_change:.1%} on 2025.")
     charts.kpi_row([
         {"label": "Market direction (Jan–Sep 2026)", "value": VOLUME[3], "kind": "billions",
-         "delta": 0.0835, "delta_kind": "change", "versus": "vs 2025",
+         "delta": volume_change, "delta_kind": "change", "versus": "vs 2025",
          "note": "Median price $900,000, +4.7% vs 2025"},
         {"label": "Neighborhoods gaining momentum", "value": 51, "kind": "count",
          "note": "25 are losing it"},
@@ -170,24 +171,25 @@ def market_pulse() -> None:
         "Jan–Sep dollar volume grew every year, +8.4% in 2026",
         f"Dollar volume of market deals, January to September of each year. {borough}.",
     )
-    fig = charts.line_chart(volumes, "Year", [("Volume", "Volume")], kind="billions", label_points=True, height=300)
-    fig.data[0].text = [
+    point_text = [
         charts.fmt(v, "billions") + ("" if c is None else f" ({c:+.1%})")
         for v, c in zip(volumes["Volume"], changes)
     ]
-    charts.show(fig)
+    charts.show(charts.line_chart(
+        volumes, "Year", [("Volume", "Volume")], kind="billions", label_points=True,
+        height=300, labels=[point_text]))
 
     charts.headline(
         "The trend holds in every borough",
         "Deals, indexed to 100 at Q1 2023, in each borough. This section ignores the borough filter.",
     )
-    all_idx = [quarter_frame(BOROUGH_SHARE[b], wobble=0.03, seed=i + 1) for i, b in enumerate(BOROUGHS)]
+    all_idx = [quarter_frame(BOROUGH_SHARE[b], wobble=0.012, seed=i + 1) for i, b in enumerate(BOROUGHS)]
     low = min(frame["Deals index"].min() for frame in all_idx) - 3
     high = max(frame["Deals index"].max() for frame in all_idx) + 3
     for column, name, frame in zip(st.columns(5), BOROUGHS, all_idx):
         column.markdown(f"**{name}**")
-        small = charts.line_chart(frame, "Quarter", [("Deals index", "Deals")], kind="count", y_range=(low, high), height=220)
-        small.update_layout(margin={"l": 0, "r": 70, "t": 5, "b": 0})
+        small = charts.line_chart(frame, "Quarter", [("Deals index", "")], kind="count", y_range=(low, high), height=220)
+        small.update_layout(margin={"l": 0, "r": 40, "t": 5, "b": 0})
         small.update_xaxes(showticklabels=False)
         column.plotly_chart(small, width="stretch", config={"displayModeBar": False})
     committee()
@@ -199,8 +201,8 @@ def neighborhood_momentum() -> None:
     data = neighborhoods()
     if borough != "All boroughs":
         data = data[data["Borough"] == borough]
-    takeaway("Arden Heights leads on deals (+81.8%); Holliswood leads on price (+97.1%).")
     if data.empty:
+        takeaway("Neighborhood momentum")
         charts.nothing_to_show(borough)
         committee()
         return
@@ -208,6 +210,10 @@ def neighborhood_momentum() -> None:
     low_deal = data.loc[data["Deal change"].idxmin()]
     top_price = data.loc[data["Price change"].idxmax()]
     low_price = data.loc[data["Price change"].idxmin()]
+    takeaway(
+        f"{top_deal['Neighborhood']} leads on deals ({charts.fmt(top_deal['Deal change'], 'change')}); "
+        f"{top_price['Neighborhood']} leads on price ({charts.fmt(top_price['Price change'], 'change')})."
+    )
     charts.kpi_row([
         {"label": "Largest rise in deals", "value": top_deal["Deal change"], "kind": "change", "note": top_deal["Neighborhood"]},
         {"label": "Largest fall in deals", "value": low_deal["Deal change"], "kind": "change", "note": low_deal["Neighborhood"]},
@@ -278,7 +284,8 @@ def property_premiums() -> None:
     best, worst = CATEGORIES.loc[CATEGORIES["Shift"].idxmax()], CATEGORIES.loc[CATEGORIES["Shift"].idxmin()]
     charts.headline(
         f"{best['Category']}' premium rose {best['Shift']:.1f} points; {worst['Category']}' fell {abs(worst['Shift']):.1f}",
-        "Premium in Jan–Sep 2023 and Jan–Sep 2026 against the all-market median. This section ignores the year selector.",
+        "Premium in Jan–Sep 2023 and Jan–Sep 2026 against the all-market median (the vertical line at 0). "
+        "This section ignores the year selector.",
     )
     shift = CATEGORIES.assign(Start=lambda d: d["Premium 2026"] - d["Shift"] / 100, End=lambda d: d["Premium 2026"])
     charts.show(charts.dumbbell(shift, "Category", "Start", "End", "Jan–Sep 2023", "Jan–Sep 2026"))
@@ -318,7 +325,7 @@ def bulk_deals() -> None:
     scale = {"All bulk deals": 1.0, "Small bundles (2–5)": 0.72, "Large bundles (6+)": 0.28}[size]
 
     steps = np.linspace(0, 1, 15)
-    wiggle = np.sin(np.arange(15) * 1.7) * 0.0015
+    wiggle = np.sin(np.arange(15) * 1.7) * np.sin(np.pi * steps) * 0.0015  # zero at both ends
     quarterly = pd.DataFrame({
         "Quarter": QUARTERS,
         "Deals": (0.0248 + (0.0222 - 0.0248) * steps + wiggle * 0.4) * scale,

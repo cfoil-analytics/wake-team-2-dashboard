@@ -158,6 +158,7 @@ def ranked_bar(
         fig.update_yaxes(categoryorder="total ascending", title=None)
     fig.update_yaxes(automargin=True)
     fig.update_xaxes(visible=False, rangemode="tozero")
+    _pad_for_labels(fig, data[value])
     return _house(fig, height=max(240, 34 * len(data) + 60))
 
 
@@ -189,8 +190,12 @@ def line_chart(
     label_points: bool = False,
     y_range: tuple[float, float] | None = None,
     height: int = 320,
+    labels: list[list[str]] | None = None,
 ) -> go.Figure:
     """Change over time, one or two lines. series is [(column, name), ...].
+
+    labels (with label_points) is ready-made point text for each series, such
+    as ["$55.6B", "$56.6B (+2.0%)", ...], when the value alone is not enough.
 
     The first line is the accent; the second is a darker neutral. By default
     each line is labeled at its end with its name and value. With
@@ -203,20 +208,25 @@ def line_chart(
     for index, (column, name) in enumerate(series):
         color = ACCENT if index == 0 else DARK_NEUTRAL
         values = df[column]
-        if label_points:
-            labels = [fmt(v, kind) for v in values]
-            position = "top center"
-        else:
-            labels = [""] * (len(values) - 1) + [f"{name} {fmt(values.iloc[-1], kind)}"]
-            position = "middle right"
+        end_label = [""] * (len(values) - 1) + [f"{name} {fmt(values.iloc[-1], kind)}".strip()]
         fig.add_trace(go.Scatter(
-            x=df[x], y=values, mode="lines+text", name=name,
+            x=df[x], y=values, mode="lines" if label_points else "lines+text", name=name,
             line={"color": color, "width": 3},
-            text=labels, textposition=position, textfont={"color": color, "size": 13},
-            cliponaxis=False,
+            text=None if label_points else end_label, textposition="middle right",
+            textfont={"color": color, "size": 13}, cliponaxis=False,
             hovertemplate=f"{name}: %{{y:{d3}}}<extra></extra>",
         ))
-    fig.update_xaxes(title=None, showgrid=False)
+        if label_points:
+            # Labels sit above each point on a white backing, so the line never strikes through them.
+            texts = labels[index] if labels else [fmt(v, kind) for v in values]
+            # Placed by position, not by name: a year such as "2023" would be read as the number 2023.
+            for position, (y_value, text) in enumerate(zip(values, texts)):
+                fig.add_annotation(
+                    x=position, y=y_value, text=text, showarrow=False, yshift=16,
+                    font={"color": color, "size": 13}, bgcolor="rgba(255,255,255,0.85)",
+                )
+    # Quarters and years are labels, not numbers: never draw "2,023.5".
+    fig.update_xaxes(title=None, showgrid=False, type="category")
     fig.update_yaxes(
         title=None, tickformat=d3, gridcolor="#ECEEF1",
         rangemode="tozero" if zero else "normal",
@@ -250,6 +260,7 @@ def diverging_bar(df: pd.DataFrame, label: str, value: str, kind: str = "change"
         automargin=True, showgrid=False,
     )
     fig.update_xaxes(visible=False, showgrid=False)
+    _pad_for_labels(fig, data[value])
     fig.add_vline(x=0, line_color=TEXT, line_width=1)
     return _house(fig, height=max(240, 30 * len(data) + 60))
 
@@ -282,8 +293,8 @@ def quadrant_scatter(
         )
     fig.add_vline(x=0, line_color=TEXT, line_width=1)
     fig.add_hline(y=0, line_color=TEXT, line_width=1)
-    fig.update_xaxes(title="Change in market deals", tickformat="+.0%", showgrid=False, zeroline=False)
-    fig.update_yaxes(title="Change in median price", tickformat="+.0%", showgrid=False, zeroline=False)
+    fig.update_xaxes(title="Change in market deals", tickformat=".0%", showgrid=False, zeroline=False)
+    fig.update_yaxes(title="Change in median price", tickformat=".0%", showgrid=False, zeroline=False)
     _house(fig, height=440)
     fig.update_layout(
         margin={"l": 0, "r": 20, "t": 10, "b": 0},
@@ -317,8 +328,12 @@ def dumbbell(df: pd.DataFrame, label: str, start: str, end: str, start_name: str
         marker={"color": ACCENT, "size": 12},
         hovertemplate=f"%{{y}}, {end_name}: %{{x:+.1%}}<extra></extra>",
     ))
+    low = float(data[[start, end]].min().min())
+    high = float(data[[start, end]].max().max())
+    gap = (high - low) * 0.06
+    # The change sits in one column past the right-most dot, so no dot hides it.
     fig.add_trace(go.Scatter(
-        x=data[[start, end]].max(axis=1), y=data[label], mode="text", showlegend=False,
+        x=[high + gap] * len(data), y=data[label], mode="text", showlegend=False,
         text=[fmt(change, "points") for change in data["_change"]],
         textposition="middle right", cliponaxis=False, hoverinfo="skip",
         textfont={"size": 13, "color": TEXT},
@@ -328,7 +343,10 @@ def dumbbell(df: pd.DataFrame, label: str, start: str, end: str, start_name: str
         categoryorder="array", categoryarray=list(data[label]), title=None,
         automargin=True, showgrid=False,
     )
-    fig.update_xaxes(title=None, tickformat="+.0%", gridcolor="#ECEEF1", zeroline=False)
+    fig.update_xaxes(
+        title=None, tickformat=".0%", gridcolor="#ECEEF1", zeroline=False,
+        range=[low - gap, high + gap * 4],
+    )
     _house(fig, height=max(280, 34 * len(data) + 80))
     fig.update_layout(
         margin={"l": 0, "r": 90, "t": 10, "b": 0},
@@ -345,6 +363,17 @@ def show(fig: go.Figure) -> None:
 def nothing_to_show(what: str = "these filters") -> None:
     """The note shown when a filter leaves no rows."""
     st.info(f"No data for {what}. Widen the filters to see results.")
+
+
+def _pad_for_labels(fig: go.Figure, values: pd.Series) -> None:
+    """Leave room beside bars that go below zero for their value labels.
+
+    Without it a label on a negative bar runs into the category names.
+    """
+    low, high = float(values.min()), float(values.max())
+    if low < 0:
+        span = high - low
+        fig.update_xaxes(range=[low - 0.22 * span, max(high, 0) + 0.2 * span])
 
 
 def _house(fig: go.Figure, height: int) -> go.Figure:
