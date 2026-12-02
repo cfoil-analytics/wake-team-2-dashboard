@@ -7,7 +7,7 @@ SQL query that reaches the same number a different way.
 import datetime
 
 from conftest import scalar
-from dashboard.metrics import quarterly_market
+from dashboard.metrics import jan_sep_market, quarterly_market
 
 BOROUGHS = ["Manhattan", "Bronx", "Brooklyn", "Queens", "Staten Island"]
 
@@ -92,3 +92,50 @@ def test_quarterly_deals_reconcile_to_sql(engine):
     """)
     q4_2024 = _quarter(df, 2024, 4)
     assert round(float(q4_2024["median_price"]), 2) == round(float(singles_median), 2)
+
+
+def _year(df, year):
+    row = df[df["year"] == year]
+    assert len(row) == 1
+    return row.iloc[0]
+
+
+def test_ac3_jan_sep_2026_median_and_change(engine):
+    df = jan_sep_market(engine)
+    assert float(_year(df, 2026)["median_price"]) == 900000
+    assert float(_year(df, 2025)["median_price"]) == 860000
+    # +4.65% on Jan-Sep 2025 (a change is stored as a fraction: 0.0465)
+    assert round(float(_year(df, 2026)["median_change"]) * 100, 2) == 4.65
+
+
+def test_ac4_jan_sep_volume_and_yearly_changes(engine):
+    df = jan_sep_market(engine)
+    assert list(df["year"]) == [2023, 2024, 2025, 2026]
+    billions = [round(float(v) / 1e9, 2) for v in df["dollar_volume"]]
+    assert billions == [55.55, 56.65, 65.25, 70.70]
+    changes = [round(float(_year(df, y)["volume_change"]) * 100, 2) for y in (2024, 2025, 2026)]
+    assert changes == [1.97, 15.18, 8.35]
+    # 2023 has no earlier year to compare with
+    assert df["volume_change"].isna().iloc[0]
+
+
+def test_ac5_brooklyn_jan_sep_2026_volume(engine):
+    df = jan_sep_market(engine, "Brooklyn")
+    assert round(float(_year(df, 2026)["dollar_volume"]) / 1e9, 2) == 17.48
+
+
+def test_jan_sep_volume_reconciles_to_sql(engine):
+    df = jan_sep_market(engine)
+    # Road two: every row adds its price divided by the rows in its deal,
+    # so each deal adds up to its price once.
+    for year in (2023, 2024, 2025, 2026):
+        independent = scalar(engine, f"""
+            SELECT SUM(share) FROM (
+                SELECT sale_price / COUNT(*) OVER (
+                    PARTITION BY sale_date, sale_price, borough_id, block) AS share,
+                    sale_date
+                FROM ({MARKET_ROWS}) m
+            ) x
+            WHERE sale_date BETWEEN DATE '{year}-01-01' AND DATE '{year}-09-30'
+        """)
+        assert round(float(_year(df, year)["dollar_volume"]), 2) == round(float(independent), 2)

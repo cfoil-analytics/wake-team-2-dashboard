@@ -93,3 +93,15 @@ def quarterly_market(engine: sqlalchemy.Engine, borough: str | None = None) -> p
     """
     return read_sql(engine, sql, {"borough": borough})
 
+
+def jan_sep_market(engine: sqlalchemy.Engine, borough: str | None = None) -> pd.DataFrame:
+    """Jan-Sep dollar volume and median price for 2023, 2024, 2025 and 2026.
+
+    Jan-Sep is January 1 to September 30, so every year covers the same months.
+    One row per year, citywide or for one borough (for example "Brooklyn").
+    Columns: year, dollar_volume (each deal counted once), median_price
+    (single-property deals only), volume_change and median_change (a fraction
+    against the year before: 0.0197 is +1.97%; empty for 2023).
+    """
+    raise NotImplementedError("Issue #8")
+
