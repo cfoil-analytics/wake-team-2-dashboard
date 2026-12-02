@@ -141,5 +141,41 @@ def neighborhood_change(engine: sqlalchemy.Engine, borough: str | None = None) -
     median_latest, median_prior (single-property deals only) and price_change.
     Changes are fractions: 0.8182 is +81.82%.
     """
-    raise NotImplementedError("Issue #9")
+    sql = DEALS_SQL + """
+        , periods AS (
+            SELECT neighborhood_id, n_rows, sale_price,
+                   CASE WHEN sale_date BETWEEN DATE '2025-10-01' AND DATE '2026-09-30'
+                        THEN 'latest'
+                        WHEN sale_date BETWEEN DATE '2024-10-01' AND DATE '2025-09-30'
+                        THEN 'prior' END AS period
+            FROM deals
+        ),
+        per_neighborhood AS (
+            SELECT neighborhood_id,
+                   COUNT(*) FILTER (WHERE period = 'latest') AS deals_latest,
+                   COUNT(*) FILTER (WHERE period = 'prior') AS deals_prior,
+                   -- medians use single-property deals only (one row in the deal)
+                   (percentile_cont(0.5) WITHIN GROUP (ORDER BY sale_price)
+                       FILTER (WHERE period = 'latest' AND n_rows = 1))::float8
+                       AS median_latest,
+                   (percentile_cont(0.5) WITHIN GROUP (ORDER BY sale_price)
+                       FILTER (WHERE period = 'prior' AND n_rows = 1))::float8
+                       AS median_prior
+            FROM periods
+            WHERE period IS NOT NULL
+            GROUP BY neighborhood_id
+        )
+        SELECT n.neighborhood_name, b.borough_name,
+               p.deals_latest, p.deals_prior,
+               p.deals_latest::float8 / p.deals_prior - 1 AS deal_change,
+               p.median_latest, p.median_prior,
+               p.median_latest / p.median_prior - 1 AS price_change
+        FROM per_neighborhood p
+        JOIN neighborhood n ON n.neighborhood_id = p.neighborhood_id
+        JOIN borough b ON b.borough_id = n.borough_id
+        WHERE p.deals_latest >= 50 AND p.deals_prior >= 50
+          AND (CAST(:borough AS text) IS NULL OR b.borough_name = :borough)
+        ORDER BY n.neighborhood_name
+    """
+    return read_sql(engine, sql, {"borough": borough})
 
