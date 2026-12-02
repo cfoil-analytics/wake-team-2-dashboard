@@ -244,3 +244,16 @@ def category_premiums(engine: sqlalchemy.Engine, year: int) -> pd.DataFrame:
     df = read_sql(engine, sql)
     df = df[df["year"] == year].drop(columns="year")
     return df.sort_values("premium", ascending=False).reset_index(drop=True)
+
+def premium_shift(engine: sqlalchemy.Engine) -> pd.DataFrame:
+    """How each major category's premium moved from Jan-Sep 2023 to Jan-Sep 2026.
+
+    One row per major category. Columns: category_name, premium_2023,
+    premium_2026 (fractions, as in `category_premiums`) and shift_points
+    (2026 premium minus 2023 premium, in percentage points: 29.39 is +29.39).
+    """
+    first = category_premiums(engine, 2023)[["category_name", "premium"]]
+    last = category_premiums(engine, 2026)[["category_name", "premium"]]
+    df = first.merge(last, on="category_name", suffixes=("_2023", "_2026"))
+    df["shift_points"] = (df["premium_2026"] - df["premium_2023"]) * 100
+    return df.sort_values("shift_points", ascending=False).reset_index(drop=True)
