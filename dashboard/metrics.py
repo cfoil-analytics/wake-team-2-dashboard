@@ -93,3 +93,34 @@ def quarterly_market(engine: sqlalchemy.Engine, borough: str | None = None) -> p
     """
     return read_sql(engine, sql, {"borough": borough})
 
+
+def jan_sep_market(engine: sqlalchemy.Engine, borough: str | None = None) -> pd.DataFrame:
+    """Jan-Sep dollar volume and median price for 2023, 2024, 2025 and 2026.
+
+    Jan-Sep is January 1 to September 30, so every year covers the same months.
+    One row per year, citywide or for one borough (for example "Brooklyn").
+    Columns: year, dollar_volume (each deal counted once), median_price
+    (single-property deals only), volume_change and median_change (a fraction
+    against the year before: 0.0197 is +1.97%; empty for 2023).
+    """
+    sql = DEALS_SQL + """
+        , yearly AS (
+            SELECT EXTRACT(YEAR FROM d.sale_date)::int AS year,
+                   SUM(d.sale_price)::float8 AS dollar_volume,
+                   -- the median uses single-property deals only (one row in the deal)
+                   (percentile_cont(0.5) WITHIN GROUP (ORDER BY d.sale_price)
+                       FILTER (WHERE d.n_rows = 1))::float8 AS median_price
+            FROM deals d
+            JOIN borough b ON b.borough_id = d.borough_id
+            WHERE EXTRACT(MONTH FROM d.sale_date) <= 9
+              AND (CAST(:borough AS text) IS NULL OR b.borough_name = :borough)
+            GROUP BY 1
+        )
+        SELECT year, dollar_volume, median_price,
+               dollar_volume / LAG(dollar_volume) OVER (ORDER BY year) - 1 AS volume_change,
+               median_price / LAG(median_price) OVER (ORDER BY year) - 1 AS median_change
+        FROM yearly
+        ORDER BY year
+    """
+    return read_sql(engine, sql, {"borough": borough})
+
