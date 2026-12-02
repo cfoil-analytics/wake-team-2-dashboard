@@ -31,6 +31,30 @@ def about(engine: sqlalchemy.Engine) -> pd.DataFrame:
     return read_sql(engine, "SELECT display_name, description, granularity FROM meta.about")
 
 
+# The market-sale and deal rules from spec.md, written once. Put this in front
+# of a query (it ends with a `deals` table: one row per deal with sale_date,
+# sale_price, borough_id, block and n_rows, the properties in the deal) so
+# every figure counts deals the same way.
+DEALS_SQL = """
+    WITH market_rows AS (
+        -- market sale: $50,000 or more, no stand-alone parking or storage
+        SELECT s.sale_date, s.sale_price, s.borough_id, s.block
+        FROM sale s
+        JOIN building_class_category c ON c.category_id = s.category_id
+        WHERE s.sale_price >= 50000
+          AND c.category_name NOT IN ('44 CONDO PARKING',
+                                      '47 CONDO NON-BUSINESS STORAGE')
+          AND s.sale_date BETWEEN DATE '2023-01-01' AND DATE '2026-09-30'
+    ),
+    deals AS (
+        -- rows sharing date, price, borough and block are one deal
+        SELECT sale_date, sale_price, borough_id, block, COUNT(*) AS n_rows
+        FROM market_rows
+        GROUP BY sale_date, sale_price, borough_id, block
+    )
+"""
+
+
 def deal_totals(engine: sqlalchemy.Engine) -> pd.DataFrame:
     """Grand totals for every market sale, Q1 2023 to Q3 2026, in one row.
 
@@ -38,23 +62,7 @@ def deal_totals(engine: sqlalchemy.Engine) -> pd.DataFrame:
     deals (those rows grouped into deals and counted once each), and
     dollar_volume (the sum of each deal's sale_price, each deal once).
     """
-    sql = """
-        WITH market_rows AS (
-            -- market sale: $50,000 or more, no stand-alone parking or storage
-            SELECT s.sale_date, s.sale_price, s.borough_id, s.block
-            FROM sale s
-            JOIN building_class_category c ON c.category_id = s.category_id
-            WHERE s.sale_price >= 50000
-              AND c.category_name NOT IN ('44 CONDO PARKING',
-                                          '47 CONDO NON-BUSINESS STORAGE')
-              AND s.sale_date BETWEEN DATE '2023-01-01' AND DATE '2026-09-30'
-        ),
-        deals AS (
-            -- rows sharing date, price, borough and block are one deal
-            SELECT sale_date, sale_price, borough_id, block, COUNT(*) AS n_rows
-            FROM market_rows
-            GROUP BY sale_date, sale_price, borough_id, block
-        )
+    sql = DEALS_SQL + """
         SELECT SUM(n_rows)::bigint AS sale_rows,
                COUNT(*)::bigint AS deals,
                SUM(sale_price)::numeric AS dollar_volume
@@ -71,5 +79,17 @@ def quarterly_market(engine: sqlalchemy.Engine, borough: str | None = None) -> p
     quarter), deals (all deals counted once), and median_price (median of
     deal sale_price, single-property deals only).
     """
-    raise NotImplementedError("Issue #7")
+    sql = DEALS_SQL + """
+        SELECT date_trunc('quarter', d.sale_date)::date AS quarter_start,
+               COUNT(*) AS deals,
+               -- the median uses single-property deals only (one row in the deal)
+               percentile_cont(0.5) WITHIN GROUP (ORDER BY d.sale_price)
+                   FILTER (WHERE d.n_rows = 1) AS median_price
+        FROM deals d
+        JOIN borough b ON b.borough_id = d.borough_id
+        WHERE CAST(:borough AS text) IS NULL OR b.borough_name = :borough
+        GROUP BY 1
+        ORDER BY 1
+    """
+    return read_sql(engine, sql, {"borough": borough})
 
