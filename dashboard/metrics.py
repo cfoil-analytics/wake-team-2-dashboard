@@ -314,4 +314,15 @@ def bulk_share_by_quarter(engine: sqlalchemy.Engine, bundle: str = "all") -> pd.
     dollars_share (bulk dollars / all dollar volume), as fractions: 0.0248
     is 2.48%.
     """
-    raise NotImplementedError("Issue #14")
+    low, high = BUNDLE_SIZES[bundle]
+    sql = DEALS_SQL + """
+        SELECT date_trunc('quarter', sale_date)::date AS quarter_start,
+               COUNT(*) FILTER (WHERE n_rows BETWEEN :low AND :high)::float8
+                   / COUNT(*) AS deals_share,
+               COALESCE(SUM(sale_price) FILTER (WHERE n_rows BETWEEN :low AND :high), 0)::float8
+                   / SUM(sale_price)::float8 AS dollars_share
+        FROM deals
+        GROUP BY 1
+        ORDER BY 1
+    """
+    return read_sql(engine, sql, {"low": low, "high": high})
