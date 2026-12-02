@@ -179,3 +179,13 @@ def neighborhood_change(engine: sqlalchemy.Engine, borough: str | None = None) -
     """
     return read_sql(engine, sql, {"borough": borough})
 
+
+def neighborhood_momentum(engine: sqlalchemy.Engine, borough: str | None = None) -> pd.DataFrame:
+    """Each eligible neighborhood sorted into a momentum group.
+
+    The same rows and columns as `neighborhood_change`, plus momentum_group:
+    "Gaining" if deal change and price change are both above zero, "Losing"
+    if both are below zero, otherwise "Mixed".
+    """
+    raise NotImplementedError("Issue #10")
+
