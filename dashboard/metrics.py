@@ -207,4 +207,40 @@ def category_premiums(engine: sqlalchemy.Engine, year: int) -> pd.DataFrame:
     category_median, market_median (all single-property deals that year) and
     premium (category median / market median - 1, a fraction: 1.9222 is +192.22%).
     """
-    raise NotImplementedError("Issue #11")
+    sql = DEALS_SQL + """
+        , singles AS (
+            -- single-property deals; a deal with mixed categories has none
+            SELECT sale_date, sale_price, category_id
+            FROM deals
+            WHERE n_rows = 1 AND category_id IS NOT NULL
+        ),
+        major AS (
+            SELECT category_id FROM singles GROUP BY category_id HAVING COUNT(*) >= 1500
+        ),
+        jan_sep AS (
+            SELECT sale_price, category_id, EXTRACT(YEAR FROM sale_date)::int AS year
+            FROM singles
+            WHERE EXTRACT(MONTH FROM sale_date) <= 9
+        ),
+        market AS (
+            SELECT year, percentile_cont(0.5) WITHIN GROUP (ORDER BY sale_price)
+                       AS market_median
+            FROM jan_sep GROUP BY year
+        )
+        SELECT j.year, c.category_name,
+               (percentile_cont(0.5) WITHIN GROUP (ORDER BY j.sale_price))::float8
+                   AS category_median,
+               m.market_median::float8 AS market_median,
+               (percentile_cont(0.5) WITHIN GROUP (ORDER BY j.sale_price)
+                   / m.market_median - 1)::float8 AS premium
+        FROM jan_sep j
+        JOIN major USING (category_id)
+        JOIN building_class_category c USING (category_id)
+        JOIN market m ON m.year = j.year
+        GROUP BY j.year, c.category_name, m.market_median
+    """
+    # All four years in one pass, then the requested one. (A `:year` filter
+    # inside the SQL made the server's planner too slow for its 30 second limit.)
+    df = read_sql(engine, sql)
+    df = df[df["year"] == year].drop(columns="year")
+    return df.sort_values("premium", ascending=False).reset_index(drop=True)
