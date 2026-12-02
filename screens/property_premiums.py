@@ -1,8 +1,13 @@
 """Screen 4: Property premiums (questions 7-9)."""
 
+import streamlit as st
+
 from dashboard import charts, loaders
 
-YEAR = 2026  # the year selector (a later task) sets this for question 7
+YEAR_CHOICES = [f"Jan–Sep {y}" for y in (2023, 2024, 2025, 2026)]
+# The selector sits above the question 7 chart, lower than the tiles that use
+# it, so its value is read from the session before the widget is drawn.
+YEAR = int(st.session_state.get("premium_year", YEAR_CHOICES[-1])[-4:])
 
 premiums = loaders.category_premiums(YEAR)
 shift = loaders.premium_shift()
@@ -28,10 +33,11 @@ charts.takeaway(
 
 charts.kpi_row([
     {"label": "Highest premium", "value": best["category_name"], "kind": "text",
-     "delta": best["premium"], "delta_kind": "change"},
+     "delta": best["premium"], "delta_kind": "change", "note": f"Jan–Sep {YEAR}"},
     {"label": "Lowest premium", "value": worst["category_name"], "kind": "text",
-     "delta": worst["premium"], "delta_kind": "change"},
-    {"label": "All-market median", "value": market_median, "kind": "money"},
+     "delta": worst["premium"], "delta_kind": "change", "note": f"Jan–Sep {YEAR}"},
+    {"label": "All-market median", "value": market_median, "kind": "money",
+     "note": f"Jan–Sep {YEAR}"},
 ])
 
 # Question 7: median price and premium by category.
@@ -41,6 +47,7 @@ charts.headline(
     f"all-market median of {charts.fmt(market_median, 'money')}. Single-property deals only. "
     "The category name shows its median price.",
 )
+st.selectbox("Year", YEAR_CHOICES, index=len(YEAR_CHOICES) - 1, key="premium_year")
 by_price = ranked.assign(
     label=[f"{name} · {charts.fmt(price, 'millions')}"
            for name, price in zip(ranked["category_name"], ranked["category_median"])]
