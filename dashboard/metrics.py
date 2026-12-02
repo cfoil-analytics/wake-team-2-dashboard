@@ -62,3 +62,14 @@ def deal_totals(engine: sqlalchemy.Engine) -> pd.DataFrame:
     """
     return read_sql(engine, sql)
 
+
+def quarterly_market(engine: sqlalchemy.Engine, borough: str | None = None) -> pd.DataFrame:
+    """Market deals and median sale price for each quarter, Q1 2023 to Q3 2026.
+
+    One row per quarter, citywide, or for one borough when `borough` is given
+    (for example "Manhattan"). Columns: quarter_start (first day of the
+    quarter), deals (all deals counted once), and median_price (median of
+    deal sale_price, single-property deals only).
+    """
+    raise NotImplementedError("Issue #7")
+
