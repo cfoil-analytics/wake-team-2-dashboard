@@ -21,8 +21,13 @@ def indexed(df: pd.DataFrame) -> pd.DataFrame:
 borough = st.sidebar.selectbox("Borough", [loaders.ALL_BOROUGHS] + loaders.BOROUGHS, key="market_borough")
 where = borough.lower() if borough == loaders.ALL_BOROUGHS else borough
 
-quarters = indexed(loaders.quarterly_market(borough))
+raw_quarters = loaders.quarterly_market(borough)
 years = loaders.jan_sep_market(borough)
+if raw_quarters.empty or years.empty:
+    charts.nothing_to_show(where)
+    charts.committee_sentence()
+    st.stop()
+quarters = indexed(raw_quarters)
 first, last = quarters.iloc[0], quarters.iloc[-1]
 deals_change = last["deals"] / first["deals"] - 1
 price_change = last["median_price"] / first["median_price"] - 1

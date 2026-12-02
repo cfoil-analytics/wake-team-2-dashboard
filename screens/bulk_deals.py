@@ -6,7 +6,7 @@ import streamlit as st
 from dashboard import charts, loaders
 
 BUNDLES = {
-    "All bulk deals": ("all", "all bulk deals"),
+    "All bulk deals": ("all", "bulk deals of all sizes"),
     "Small bundles (2–5)": ("small", "small bundles (2–5 properties)"),
     "Large bundles (6+)": ("large", "large bundles (6 or more properties)"),
 }
@@ -14,12 +14,18 @@ BUNDLES = {
 # it, so its value is read from the session before the widget is drawn.
 choice = st.session_state.get("bulk_bundle", "All bulk deals")
 bundle, bundle_words = BUNDLES[choice]
+Scope = bundle_words[:1].upper() + bundle_words[1:]
 
 quarters = loaders.bulk_share_by_quarter(bundle)
-first, last = quarters.iloc[0], quarters.iloc[-1]
 years = loaders.bulk_share_jan_sep(bundle)
 boroughs = loaders.bulk_dollars_by_borough(bundle)
 categories = loaders.bulk_dollars_by_category(bundle)
+if quarters.empty or years.empty or boroughs.empty:
+    st.radio("Bundle size", list(BUNDLES), horizontal=True, key="bulk_bundle")
+    charts.nothing_to_show("this bundle size")
+    charts.committee_sentence()
+    st.stop()
+first, last = quarters.iloc[0], quarters.iloc[-1]
 total = float(boroughs["bulk_dollars"].sum())
 
 
@@ -52,7 +58,7 @@ st.caption("The bundle size applies to every chart and number on this screen.")
 charts.headline(
     f"Bulk deals' share of dollars {moved(last['dollars_share'] - first['dollars_share'])} from "
     f"{first['dollars_share']:.1%} to {last['dollars_share']:.1%} since {first['quarter']}",
-    f"Bulk deals ({bundle_words}) as a share of all market deals and of all dollar volume, by quarter, "
+    f"{Scope} as a share of all market deals and of all dollar volume, by quarter, "
     f"{first['quarter']} to {last['quarter']}, all boroughs. A bulk deal is one sale covering two or "
     "more properties.",
 )
@@ -99,7 +105,7 @@ def with_labels(df: pd.DataFrame) -> pd.DataFrame:
 
 charts.headline(
     f"{top_borough['borough_name']} accounts for {top_borough['bulk_dollars'] / total:.0%} of bulk dollars",
-    f"Dollar volume of bulk deals ({bundle_words}), {first['quarter']} to {last['quarter']}, by borough and "
+    f"Dollar volume of {bundle_words}, {first['quarter']} to {last['quarter']}, by borough and "
     "by property category, each with its share of the bulk total.",
 )
 charts.show(charts.ranked_bar(

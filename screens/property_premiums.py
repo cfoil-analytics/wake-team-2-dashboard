@@ -13,6 +13,11 @@ premiums = loaders.category_premiums(YEAR)
 shift = loaders.premium_shift()
 newer = loaders.new_construction_premium()
 
+if premiums.empty:
+    st.selectbox("Year", YEAR_CHOICES, index=len(YEAR_CHOICES) - 1, key="premium_year")
+    charts.nothing_to_show(f"Jan–Sep {YEAR}")
+    charts.committee_sentence()
+    st.stop()
 ranked = premiums.sort_values("premium", ascending=False)
 best, worst = ranked.iloc[0], ranked.iloc[-1]
 market_median = best["market_median"]
