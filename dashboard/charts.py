@@ -368,7 +368,7 @@ COMMITTEE_SENTENCE = (
 
 def committee_sentence() -> None:
     """The one sentence every screen ends with: what was counted and left out."""
-    raise NotImplementedError("Issue #17")
+    st.caption(COMMITTEE_SENTENCE)
 
 
 def nothing_to_show(what: str = "these filters") -> None:

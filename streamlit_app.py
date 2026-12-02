@@ -1,10 +1,9 @@
-"""The dashboard's screens. Run it with:  streamlit run streamlit_app.py
+"""The dashboard's home: navigation across the five screens.
 
-This page is the template's starting point. It proves the app reads your
-team's database, and it is what the roadmap's hello-world deploy puts
-online. Replace it with the screens your spec describes and design.md draws;
-keep every query in dashboard/metrics.py and draw every chart with
-dashboard/charts.py.
+Run it with:  streamlit run streamlit_app.py
+
+Each screen is its own file in screens/. Every query lives in
+dashboard/metrics.py and every chart is drawn with dashboard/charts.py.
 
 Rule for a public app on a shared login: no box where a viewer can type SQL.
 Filters (dropdowns, sliders, dates) pass values to the queries as parameters.
@@ -12,20 +11,20 @@ Filters (dropdowns, sliders, dates) pass values to the queries as parameters.
 
 import streamlit as st
 
-from dashboard import db, metrics
+from dashboard import db
 
-st.set_page_config(page_title="Dashboard", layout="wide")
+st.set_page_config(page_title="Where should we buy in 2027?", layout="wide")
 
+# Before any screen: a password that is still the placeholder stops here with
+# a note saying what to do, and never reaches the server.
+db.get_connection()
 
-# Cached for ten minutes: every viewer shares one answer instead of each
-# sending the same query to the server.
-@st.cache_data(ttl=600)
-def load_about():
-    return metrics.about(db.get_engine())
+pages = [
+    st.Page("screens/overview.py", title="Overview", default=True),
+    st.Page("screens/market_pulse.py", title="Market pulse"),
+    st.Page("screens/neighborhood_momentum.py", title="Neighborhood momentum"),
+    st.Page("screens/property_premiums.py", title="Property premiums"),
+    st.Page("screens/bulk_deals.py", title="Bulk deals"),
+]
 
-
-st.title("Dashboard")
-
-about = load_about()
-st.success(f"Connected to **{about.loc[0, 'display_name']}**: {about.loc[0, 'description']}")
-st.info("Your database is connected. Build the screens spec.md describes and design.md draws.")
+st.navigation(pages).run()

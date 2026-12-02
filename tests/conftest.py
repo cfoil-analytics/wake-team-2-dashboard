@@ -26,6 +26,16 @@ def engine():
     eng.dispose()
 
 
+@pytest.fixture(autouse=True)
+def forget_secrets():
+    # Running the app loads the real secrets into Streamlit's in-process cache;
+    # clear it so later tests that point the app at another folder start fresh.
+    yield
+    from streamlit.runtime.secrets import secrets_singleton
+
+    secrets_singleton._reset()
+
+
 def scalar(engine, sql: str, params: dict | None = None):
     """The single value an independent SQL query returns."""
     with engine.connect() as conn:
