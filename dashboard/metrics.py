@@ -252,4 +252,8 @@ def premium_shift(engine: sqlalchemy.Engine) -> pd.DataFrame:
     premium_2026 (fractions, as in `category_premiums`) and shift_points
     (2026 premium minus 2023 premium, in percentage points: 29.39 is +29.39).
     """
-    raise NotImplementedError("Issue #12")
+    first = category_premiums(engine, 2023)[["category_name", "premium"]]
+    last = category_premiums(engine, 2026)[["category_name", "premium"]]
+    df = first.merge(last, on="category_name", suffixes=("_2023", "_2026"))
+    df["shift_points"] = (df["premium_2026"] - df["premium_2023"]) * 100
+    return df.sort_values("shift_points", ascending=False).reset_index(drop=True)
