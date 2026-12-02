@@ -38,7 +38,8 @@ def about(engine: sqlalchemy.Engine) -> pd.DataFrame:
 DEALS_SQL = """
     WITH market_rows AS (
         -- market sale: $50,000 or more, no stand-alone parking or storage
-        SELECT s.sale_date, s.sale_price, s.borough_id, s.block
+        SELECT s.sale_date, s.sale_price, s.borough_id, s.block,
+               s.neighborhood_id, s.category_id
         FROM sale s
         JOIN building_class_category c ON c.category_id = s.category_id
         WHERE s.sale_price >= 50000
@@ -47,8 +48,12 @@ DEALS_SQL = """
           AND s.sale_date BETWEEN DATE '2023-01-01' AND DATE '2026-09-30'
     ),
     deals AS (
-        -- rows sharing date, price, borough and block are one deal
-        SELECT sale_date, sale_price, borough_id, block, COUNT(*) AS n_rows
+        -- rows sharing date, price, borough and block are one deal; it takes
+        -- its rows' neighborhood, and their category (empty = "Mixed")
+        SELECT sale_date, sale_price, borough_id, block, COUNT(*) AS n_rows,
+               MIN(neighborhood_id) AS neighborhood_id,
+               CASE WHEN COUNT(DISTINCT category_id) = 1 THEN MIN(category_id) END
+                   AS category_id
         FROM market_rows
         GROUP BY sale_date, sale_price, borough_id, block
     )
@@ -123,4 +128,18 @@ def jan_sep_market(engine: sqlalchemy.Engine, borough: str | None = None) -> pd.
         ORDER BY year
     """
     return read_sql(engine, sql, {"borough": borough})
+
+
+def neighborhood_change(engine: sqlalchemy.Engine, borough: str | None = None) -> pd.DataFrame:
+    """Deal change and price change for each eligible neighborhood.
+
+    Compares the latest 12 months (2025-10-01 to 2026-09-30) with the 12 months
+    before. A neighborhood is eligible, and so appears here, only with at least
+    50 market deals in each period. One row per neighborhood, citywide or for
+    one borough (for example "Staten Island"). Columns: neighborhood_name (as
+    stored, in capitals), borough_name, deals_latest, deals_prior, deal_change,
+    median_latest, median_prior (single-property deals only) and price_change.
+    Changes are fractions: 0.8182 is +81.82%.
+    """
+    raise NotImplementedError("Issue #9")
 
