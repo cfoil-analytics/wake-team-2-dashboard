@@ -18,8 +18,11 @@ def indexed(df: pd.DataFrame) -> pd.DataFrame:
     )
 
 
-quarters = indexed(loaders.quarterly_market())
-years = loaders.jan_sep_market()
+borough = st.sidebar.selectbox("Borough", [loaders.ALL_BOROUGHS] + loaders.BOROUGHS, key="market_borough")
+where = borough.lower() if borough == loaders.ALL_BOROUGHS else borough
+
+quarters = indexed(loaders.quarterly_market(borough))
+years = loaders.jan_sep_market(borough)
 first, last = quarters.iloc[0], quarters.iloc[-1]
 deals_change = last["deals"] / first["deals"] - 1
 price_change = last["median_price"] / first["median_price"] - 1
@@ -45,7 +48,7 @@ charts.headline(
     f"Deals are {moved(deals_change)} {abs(deals_change):.0%} and prices "
     f"{moved(price_change)} {abs(price_change):.0%} since Q1 2023",
     f"Market deals and median sale price by quarter, {first['quarter']} to {last['quarter']}, "
-    f"all boroughs. Each line is set to 100 at {first['quarter']}. "
+    f"{where}. Each line is set to 100 at {first['quarter']}. "
     f"{first['quarter']}: {first['deals']:,.0f} deals, {charts.fmt(first['median_price'], 'money')} median. "
     f"{last['quarter']}: {last['deals']:,.0f} deals, {charts.fmt(last['median_price'], 'money')} median.",
 )
@@ -64,7 +67,7 @@ charts.headline(
      if grew_every_year else
      f"Jan–Sep dollar volume is {moved(latest_year['volume_change'])} "
      f"{abs(latest_year['volume_change']):.1%} in 2026 on 2025"),
-    "Dollar volume of market deals from January to September of each year, all boroughs. "
+    f"Dollar volume of market deals from January to September of each year, {where}. "
     "Each label shows the change on the year before.",
 )
 charts.show(charts.line_chart(
@@ -73,7 +76,7 @@ charts.show(charts.line_chart(
 ))
 
 # Question 3: the same trend in each borough, one scale for all five.
-by_borough = {borough: indexed(loaders.quarterly_market(borough)) for borough in loaders.BOROUGHS}
+by_borough = {name: indexed(loaders.quarterly_market(name)) for name in loaders.BOROUGHS}
 low = min(min(d["deals_index"].min(), d["price_index"].min()) for d in by_borough.values())
 high = max(max(d["deals_index"].max(), d["price_index"].max()) for d in by_borough.values())
 price_moves = {b: d["median_price"].iloc[-1] / d["median_price"].iloc[0] - 1 for b, d in by_borough.items()}
@@ -85,14 +88,16 @@ charts.headline(
     f"Median prices rose in {prices_up} of 5 boroughs and deals in {deals_up} of 5 since Q1 2023; "
     f"{best} prices rose most ({charts.fmt(price_moves[best], 'change')})",
     "The same quarterly trend for each borough, Q1 2023 to Q3 2026, on one scale. "
-    "Blue is deals, gray is median price; both start at 100. The borough filter does not change these charts.",
+    "Blue is deals, gray is median price; both start at 100. The borough dropdown does not change these charts.",
 )
-for column, (borough, data) in zip(st.columns(5), by_borough.items()):
+for column, (name, data) in zip(st.columns(5), by_borough.items()):
     with column:
-        st.markdown(f"**{borough}**")
+        st.markdown(f"**{name}**")
         charts.show(charts.line_chart(
             data, "quarter", [("deals_index", "Deals"), ("price_index", "Median price")],
             kind="count", y_range=(low * 0.95, high * 1.05), height=260, compact=True,
         ))
+        end = data.iloc[-1]
+        st.caption(f"{end['quarter']}: {end['deals']:,.0f} deals, {charts.fmt(end['median_price'], 'money')} median")
 
 charts.committee_sentence()
