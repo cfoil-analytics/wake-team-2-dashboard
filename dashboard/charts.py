@@ -24,11 +24,23 @@ ACCENT = "#1F5FA8"
 NEUTRAL = "#B4BAC1"
 NEGATIVE = "#B23B3B"
 TEXT = "#1F2933"
+LIGHT = "#D5DAE0"  # a group that is shown but is not the story (for example "Mixed")
+MUTED = "#7F93A8"  # below zero where red would wrongly say "decline"
+DARK_NEUTRAL = "#7B848E"  # the second line when two lines share a chart
 
 # d3 formats for chart labels, Python formats for headline numbers. Money
 # under $10 keeps its cents: a $5.65 average order must not read as $6.
-_D3 = {"money": "$,.0f", "count": ",.0f", "percent": ".1%", "cents": "$,.2f"}
-_PY = {"money": "${:,.0f}", "count": "{:,.0f}", "percent": "{:.1%}", "cents": "${:,.2f}"}
+# "change" is a signed percent (+12.3%); "points" is a difference between two
+# percentages (+29.4 pts); "billions" and "millions" write large money as
+# $16.1B and $2.4M (value in dollars).
+_D3 = {
+    "money": "$,.0f", "count": ",.0f", "percent": ".1%", "cents": "$,.2f",
+    "change": "+.1%", "points": "+.1f",
+}
+_PY = {
+    "money": "${:,.0f}", "count": "{:,.0f}", "percent": "{:.1%}", "cents": "${:,.2f}",
+    "change": "{:+.1%}", "points": "{:+.1f} pts",
+}
 
 
 def _kind(kind: str, largest: float) -> str:
@@ -37,7 +49,12 @@ def _kind(kind: str, largest: float) -> str:
 
 def fmt(value, kind: str) -> str:
     """One number written the house way, for headlines and captions."""
-    return _PY[_kind(kind, float(value))].format(float(value))
+    number = float(value)
+    if kind == "billions":
+        return f"${number / 1e9:,.1f}B"
+    if kind == "millions":
+        return f"${number / 1e6:,.1f}M"
+    return _PY[_kind(kind, number)].format(number)
 
 
 def headline(takeaway: str, note: str = "") -> None:
@@ -57,17 +74,31 @@ def kpi_row(tiles: list[dict]) -> None:
     Each tile is {"label", "value", "kind"} plus, optionally, "delta" (the
     change against the comparison, same kind, written to the same precision
     as the value) and "versus" (what it is compared with, such as "vs last
-    year").
+    year"). Also optional: "delta_kind" (write the delta in another kind,
+    for example a "change" percent under a money value), "delta_color"
+    ("off" when a rise is neither good nor bad), and "note" (one small line
+    under the tile). A tile of kind "text" shows its value as given.
     """
     for column, tile in zip(st.columns(len(tiles)), tiles):
         delta = None
         if tile.get("delta") is not None:
-            sign = "+" if float(tile["delta"]) >= 0 else "-"
-            precision = _kind(tile["kind"], float(tile["value"]))
-            delta = sign + _PY[precision].format(abs(float(tile["delta"])))
+            number = float(tile["delta"])
+            delta_kind = tile.get("delta_kind")
+            if delta_kind in ("change", "points"):
+                delta = fmt(number, delta_kind)  # already signed
+            else:
+                sign = "+" if number >= 0 else "-"
+                precision = delta_kind or _kind(tile["kind"], float(tile["value"]))
+                if delta_kind:
+                    delta = sign + fmt(abs(number), delta_kind)
+                else:
+                    delta = sign + _PY[precision].format(abs(number))
             if tile.get("versus"):
                 delta += f" {tile['versus']}"
-        column.metric(tile["label"], fmt(tile["value"], tile["kind"]), delta)
+        value = str(tile["value"]) if tile["kind"] == "text" else fmt(tile["value"], tile["kind"])
+        column.metric(tile["label"], value, delta, delta_color=tile.get("delta_color", "normal"))
+        if tile.get("note"):
+            column.caption(tile["note"])
 
 
 def ranked_bar(
@@ -77,26 +108,55 @@ def ranked_bar(
     kind: str = "money",
     highlight: str | None = None,
     top: int = 10,
+    negative_color: str | None = None,
+    text: str | None = None,
+    hover: str | None = None,
+    pin_last: str | None = None,
 ) -> go.Figure:
     """Items ranked by size: horizontal bars, largest at the top.
 
     The highlighted item (the largest, unless named) gets the accent color;
     the rest stay neutral. Each bar carries its value, so the chart needs no
     axis numbers or gridlines.
+
+    Optional: negative_color paints bars below zero; text names a column of
+    ready-made bar labels (such as "$16.1B (57%)"); hover names a column of
+    ready-made hover text; pin_last names one item to draw in light gray at
+    the bottom, outside the ranking (such as "Mixed").
     """
-    data = df.nlargest(top, value)
+    body, pinned = df, None
+    if pin_last is not None:
+        body = df[df[label] != pin_last]
+        pinned = df[df[label] == pin_last]
+    data = body.nlargest(top, value)
     focus = highlight if highlight is not None else data.iloc[0][label]
-    colors = [ACCENT if item == focus else NEUTRAL for item in data[label]]
+    colors = []
+    for item, number in zip(data[label], data[value]):
+        if item == focus:
+            colors.append(ACCENT)
+        elif negative_color and number < 0:
+            colors.append(negative_color)
+        else:
+            colors.append(NEUTRAL)
+    if pinned is not None and len(pinned):
+        data = pd.concat([data, pinned])
+        colors += [LIGHT] * len(pinned)
     d3 = _D3[_kind(kind, data[value].abs().max())]
     fig = px.bar(data, x=value, y=label, orientation="h")
     fig.update_traces(
         marker_color=colors,
-        texttemplate=f"%{{x:{d3}}}",
+        texttemplate="%{text}" if text else f"%{{x:{d3}}}",
+        text=data[text] if text else None,
         textposition="outside",
         cliponaxis=False,
-        hovertemplate=f"%{{y}}: %{{x:{d3}}}<extra></extra>",
+        hovertemplate=f"%{{y}}: %{{customdata[0]}}<extra></extra>" if hover else f"%{{y}}: %{{x:{d3}}}<extra></extra>",
+        customdata=data[[hover]] if hover else None,
     )
-    fig.update_yaxes(categoryorder="total ascending", title=None)
+    if pin_last is not None:
+        fig.update_yaxes(categoryorder="array", categoryarray=list(data[label])[::-1], title=None)
+    else:
+        fig.update_yaxes(categoryorder="total ascending", title=None)
+    fig.update_yaxes(automargin=True)
     fig.update_xaxes(visible=False, rangemode="tozero")
     return _house(fig, height=max(240, 34 * len(data) + 60))
 
@@ -118,6 +178,163 @@ def trend_line(df: pd.DataFrame, date: str, value: str, kind: str = "money") -> 
     fig.update_xaxes(title=None, showgrid=False)
     fig.update_yaxes(title=None, tickformat=d3, gridcolor="#ECEEF1")
     return _house(fig, height=320)
+
+
+def line_chart(
+    df: pd.DataFrame,
+    x: str,
+    series: list[tuple[str, str]],
+    kind: str = "count",
+    zero: bool = False,
+    label_points: bool = False,
+    y_range: tuple[float, float] | None = None,
+    height: int = 320,
+) -> go.Figure:
+    """Change over time, one or two lines. series is [(column, name), ...].
+
+    The first line is the accent; the second is a darker neutral. By default
+    each line is labeled at its end with its name and value. With
+    label_points every point carries its value instead (for a few points),
+    and the y-axis is hidden. zero starts the y-axis at 0; y_range fixes it,
+    so small charts can share one scale.
+    """
+    d3 = _D3[kind] if kind in _D3 else ",.0f"
+    fig = go.Figure()
+    for index, (column, name) in enumerate(series):
+        color = ACCENT if index == 0 else DARK_NEUTRAL
+        values = df[column]
+        if label_points:
+            labels = [fmt(v, kind) for v in values]
+            position = "top center"
+        else:
+            labels = [""] * (len(values) - 1) + [f"{name} {fmt(values.iloc[-1], kind)}"]
+            position = "middle right"
+        fig.add_trace(go.Scatter(
+            x=df[x], y=values, mode="lines+text", name=name,
+            line={"color": color, "width": 3},
+            text=labels, textposition=position, textfont={"color": color, "size": 13},
+            cliponaxis=False,
+            hovertemplate=f"{name}: %{{y:{d3}}}<extra></extra>",
+        ))
+    fig.update_xaxes(title=None, showgrid=False)
+    fig.update_yaxes(
+        title=None, tickformat=d3, gridcolor="#ECEEF1",
+        rangemode="tozero" if zero else "normal",
+        range=list(y_range) if y_range else None,
+        visible=not label_points,
+    )
+    _house(fig, height=height)
+    fig.update_layout(margin={"l": 0, "r": 40 if label_points else 150, "t": 10, "b": 0})
+    if label_points and len(series) > 1:
+        fig.update_layout(showlegend=True, legend={"orientation": "h", "y": 1.12, "x": 0})
+    return fig
+
+
+def diverging_bar(df: pd.DataFrame, label: str, value: str, kind: str = "change", top: int = 10) -> go.Figure:
+    """The biggest risers above, the biggest fallers below, on one zero line.
+
+    Risers go right in the accent color, fallers go left in red. With fewer
+    than 2 * top rows, every row is shown once, ranked.
+    """
+    ranked = df.sort_values(value, ascending=False)
+    data = ranked if len(ranked) < 2 * top else pd.concat([ranked.head(top), ranked.tail(top)])
+    colors = [ACCENT if number >= 0 else NEGATIVE for number in data[value]]
+    d3 = _D3[kind]
+    fig = px.bar(data, x=value, y=label, orientation="h")
+    fig.update_traces(
+        marker_color=colors, texttemplate=f"%{{x:{d3}}}", textposition="outside",
+        cliponaxis=False, hovertemplate=f"%{{y}}: %{{x:{d3}}}<extra></extra>",
+    )
+    fig.update_yaxes(
+        categoryorder="array", categoryarray=list(data[label])[::-1], title=None,
+        automargin=True, showgrid=False,
+    )
+    fig.update_xaxes(visible=False, showgrid=False)
+    fig.add_vline(x=0, line_color=TEXT, line_width=1)
+    return _house(fig, height=max(240, 30 * len(data) + 60))
+
+
+def quadrant_scatter(
+    df: pd.DataFrame, x: str, y: str, group: str, name: str, n_labels: int = 4
+) -> go.Figure:
+    """Two measures against each other, with a zero line on each axis.
+
+    Groups are "Gaining" (accent), "Losing" (red), and "Mixed" (light gray).
+    Only the n_labels points farthest from the center are labeled; the rest
+    show their name on hover.
+    """
+    colors = {"Gaining": ACCENT, "Losing": NEGATIVE, "Mixed": LIGHT}
+    fig = go.Figure()
+    for group_name, color in colors.items():
+        part = df[df[group] == group_name]
+        fig.add_trace(go.Scatter(
+            x=part[x], y=part[y], mode="markers", name=group_name, text=part[name],
+            marker={"color": color, "size": 9},
+            hovertemplate="%{text}<br>Deals %{x:+.1%}<br>Median price %{y:+.1%}<extra></extra>",
+        ))
+    distance = (df[x] / df[x].std()) ** 2 + (df[y] / df[y].std()) ** 2
+    for _, row in df.assign(_d=distance).nlargest(n_labels, "_d").iterrows():
+        right = row[x] >= 0
+        fig.add_annotation(
+            x=row[x], y=row[y], text=row[name], showarrow=False,
+            xanchor="left" if right else "right", xshift=8 if right else -8,
+            font={"size": 12, "color": TEXT},
+        )
+    fig.add_vline(x=0, line_color=TEXT, line_width=1)
+    fig.add_hline(y=0, line_color=TEXT, line_width=1)
+    fig.update_xaxes(title="Change in market deals", tickformat="+.0%", showgrid=False, zeroline=False)
+    fig.update_yaxes(title="Change in median price", tickformat="+.0%", showgrid=False, zeroline=False)
+    _house(fig, height=440)
+    fig.update_layout(
+        margin={"l": 0, "r": 20, "t": 10, "b": 0},
+        showlegend=True, legend={"orientation": "h", "y": 1.08, "x": 0},
+    )
+    return fig
+
+
+def dumbbell(df: pd.DataFrame, label: str, start: str, end: str, start_name: str, end_name: str) -> go.Figure:
+    """Before and after for each item: two dots joined by a line.
+
+    start and end are fractions (a premium of 1.6283 is +162.8%). The line is
+    accent when the value grew and red when it shrank, the zero line marks
+    the all-market median, and the change in points is written at the end of
+    each row. The biggest rise is at the top.
+    """
+    data = df.assign(_change=(df[end] - df[start]) * 100).sort_values("_change")
+    fig = go.Figure()
+    for _, row in data.iterrows():
+        fig.add_shape(
+            type="line", x0=row[start], x1=row[end], y0=row[label], y1=row[label], layer="below",
+            line={"color": ACCENT if row[end] >= row[start] else NEGATIVE, "width": 3},
+        )
+    fig.add_trace(go.Scatter(
+        x=data[start], y=data[label], mode="markers", name=start_name,
+        marker={"color": DARK_NEUTRAL, "size": 12},
+        hovertemplate=f"%{{y}}, {start_name}: %{{x:+.1%}}<extra></extra>",
+    ))
+    fig.add_trace(go.Scatter(
+        x=data[end], y=data[label], mode="markers", name=end_name,
+        marker={"color": ACCENT, "size": 12},
+        hovertemplate=f"%{{y}}, {end_name}: %{{x:+.1%}}<extra></extra>",
+    ))
+    fig.add_trace(go.Scatter(
+        x=data[[start, end]].max(axis=1), y=data[label], mode="text", showlegend=False,
+        text=[fmt(change, "points") for change in data["_change"]],
+        textposition="middle right", cliponaxis=False, hoverinfo="skip",
+        textfont={"size": 13, "color": TEXT},
+    ))
+    fig.add_vline(x=0, line_color=TEXT, line_width=1)
+    fig.update_yaxes(
+        categoryorder="array", categoryarray=list(data[label]), title=None,
+        automargin=True, showgrid=False,
+    )
+    fig.update_xaxes(title=None, tickformat="+.0%", gridcolor="#ECEEF1", zeroline=False)
+    _house(fig, height=max(280, 34 * len(data) + 80))
+    fig.update_layout(
+        margin={"l": 0, "r": 90, "t": 10, "b": 0},
+        showlegend=True, legend={"orientation": "h", "y": 1.08, "x": 0},
+    )
+    return fig
 
 
 def show(fig: go.Figure) -> None:

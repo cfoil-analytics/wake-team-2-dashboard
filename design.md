@@ -30,9 +30,9 @@ for each screen follow below once step 2 is done.
 | 11 | Bulk share of dollars, Jan–Sep by year | Follows the bundle-size toggle, as the spec says. On "All bulk deals": two lines on one chart (small bundles and large bundles), with the all-bulk total (7.2%, 8.0%, 10.0%, 8.8%) in the headline. On "Small bundles" or "Large bundles": only that line. Each point labeled to one decimal; y-axis from 0. Caption: the 2025 large-bundle figure is driven by three Manhattan deals totaling $686M (63% of that year's large-bundle dollars); without them it would be about 0.6%. | Agreed; no spec change |
 | 12 | Bulk dollars by borough and by category | Two ranked horizontal bar charts, stacked: borough on top (Manhattan in accent, others gray), category below. Each bar labeled with dollars and share of bulk dollars ("$16.1B (57%)"). On the category chart, "Mixed" is pinned to the bottom in light gray, apart from the ranking; the caption notes it is about 48% of bulk dollars (computed from the selected toggle). No KPI tiles. Follows the bundle-size toggle. | Agreed |
 
-To do before building: add rows to the chart table in "Style rules" for the
-diverging bar (question 4), scatter (6) and dumbbell (8), and show them to
-Helen.
+The diverging bar (questions 4–5), quadrant scatter (6) and dumbbell (8) are
+now rows in the chart table under "Style rules", with helpers in
+`dashboard/charts.py`. Helen should see them before the real build.
 
 ### Drawings
 
@@ -177,7 +177,10 @@ change, with this file updated in the same commit.
 - Then one section per framed question, in the order the stakeholder's
   decision needs them.
 - Filters sit in the sidebar and apply to the whole screen. Their defaults
-  show the most recent complete period.
+  show the most recent complete period. Exception: a filter that applies to
+  one chart, or to a block of charts lower on the screen (the year selector
+  on Property premiums, the bundle-size toggle on Bulk deals), sits directly
+  above the first chart it changes.
 - The cover page, where the app opens, is the exception to the rules above:
   it shows the database's name and the stakeholder brief, word for word, and
   needs no takeaway, headline numbers, or filters. How it looks is the
@@ -191,6 +194,10 @@ change, with this file updated in the same commit.
 | Change over time | A line | `charts.trend_line` |
 | Shares of a whole (up to five parts) | Horizontal bars of percentages, not a pie | `charts.ranked_bar(kind="percent")` |
 | Exact values someone will look up | A table | `st.dataframe` |
+| Change over time, two lines or a few labeled points | Line chart, ends or points labeled | `charts.line_chart` |
+| Biggest risers and fallers on one scale | Diverging horizontal bars around a zero line | `charts.diverging_bar` |
+| Two measures against each other | Quadrant scatter, zero lines, a few labels | `charts.quadrant_scatter` |
+| Before and after for each item | Dumbbell: two dots joined by a line | `charts.dumbbell` |
 
 Anything else (a distribution, two measures against each other): agree on
 the chart with the team before building it, and add a row here.
@@ -210,11 +217,17 @@ the chart with the team before building it, and add a row here.
 - Money in whole dollars ($1,234), with cents under $10 ($5.65); counts
   with separators (1,234); percentages to one decimal (12.3%).
 - Bars start at zero.
+- Large money in billions or millions to one decimal ($16.1B, $2.4M);
+  changes are signed (+12.3%); a difference between two percentages is in
+  points (+29.4 pts).
 
 ### Color
 
 - One accent color for what the headline is about; neutral gray for
   everything else; red only for a loss or a miss.
+- A muted blue-gray marks values below zero where red would wrongly say
+  "decline" (premiums); light gray marks a group shown but not the story
+  ("Mixed").
 - A category keeps the same color on every chart.
 - Color never carries a meaning alone: the headline or a label says it too.
 - Nothing decorative: no 3-D, no background images, gridlines only where
