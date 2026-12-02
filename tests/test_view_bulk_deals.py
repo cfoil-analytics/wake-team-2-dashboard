@@ -12,14 +12,15 @@ def test_ac21_bulk_view_quarter_shares(engine):
     assert [round(last.deals_share * 100, 2), round(last.dollars_share * 100, 2)] == [2.22, 6.92]
 
     at = open_screen("bulk_deals")
-    dollars = figure_with(at, "Share of dollars")
-    deals = figure_with(at, "Share of deals")
-    assert len(dollars.data[0].x) == 15 and dollars.data[0].x[0] == "Q1 2023" and dollars.data[0].x[-1] == "Q3 2026"
-    assert numbers(dollars.data[0].y) == list(q["dollars_share"])
-    assert numbers(deals.data[0].y) == list(q["deals_share"])
+    fig = figure_with(at, "Share of dollars")
+    lines = {trace.name: trace for trace in fig.data}
+    dollars, deals = lines["Share of dollars"], lines["Share of deals"]
+    assert len(dollars.x) == 15 and dollars.x[0] == "Q1 2023" and dollars.x[-1] == "Q3 2026"
+    assert numbers(dollars.y) == list(q["dollars_share"])
+    assert numbers(deals.y) == list(q["deals_share"])
     assert tile(at, "Bulk share of deals, Q3 2026").value == f"{last.deals_share:.1%}"
     assert tile(at, "Bulk share of dollars, Q3 2026").value == f"{last.dollars_share:.1%}"
-    assert "9.1%" in page_text(at)  # the starting point is named in the headline
+    assert f"from {first.dollars_share:.1%} to {last.dollars_share:.1%}" in page_text(at)  # named in the headline
 
 
 def test_ac22_bulk_view_yearly_shares_all_bulk(engine):
@@ -31,7 +32,8 @@ def test_ac22_bulk_view_yearly_shares_all_bulk(engine):
     large = metrics.bulk_share_jan_sep(engine, "large")
     fig = figure_with(at, "Large bundles")
     assert list(figure_with(at, "Small bundles").data[0].x) == ["2023", "2024", "2025", "2026"]
-    assert numbers(fig.data[0].y) == list(small["dollars_share"]) or numbers(fig.data[1].y) == list(large["dollars_share"])
+    assert numbers(fig.data[0].y) == list(small["dollars_share"])
+    assert numbers(fig.data[1].y) == list(large["dollars_share"])
     text = page_text(at)
     for shown in ("7.2%", "8.0%", "10.0%", "8.8%"):
         assert shown in text  # the all-bulk total for each year, under the headline
