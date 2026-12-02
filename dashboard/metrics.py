@@ -326,3 +326,25 @@ def bulk_share_by_quarter(engine: sqlalchemy.Engine, bundle: str = "all") -> pd.
         ORDER BY 1
     """
     return read_sql(engine, sql, {"low": low, "high": high})
+
+def bulk_share_jan_sep(engine: sqlalchemy.Engine, bundle: str = "all") -> pd.DataFrame:
+    """Bulk deals as a share of the market for Jan-Sep of 2023 to 2026.
+
+    Jan-Sep is January 1 to September 30, so every year covers the same months.
+    `bundle` is "all", "small" (2 to 5 properties) or "large" (6 or more). One
+    row per year. Columns: year, deals_share and dollars_share, as fractions:
+    0.088 is 8.8%.
+    """
+    low, high = BUNDLE_SIZES[bundle]
+    sql = DEALS_SQL + """
+        SELECT EXTRACT(YEAR FROM sale_date)::int AS year,
+               COUNT(*) FILTER (WHERE n_rows BETWEEN :low AND :high)::float8
+                   / COUNT(*) AS deals_share,
+               COALESCE(SUM(sale_price) FILTER (WHERE n_rows BETWEEN :low AND :high), 0)::float8
+                   / SUM(sale_price)::float8 AS dollars_share
+        FROM deals
+        WHERE EXTRACT(MONTH FROM sale_date) <= 9
+        GROUP BY 1
+        ORDER BY 1
+    """
+    return read_sql(engine, sql, {"low": low, "high": high})
