@@ -100,3 +100,14 @@ def page_text(at) -> str:
     """All the words on the screen, joined: headings, captions, markdown."""
     parts = [e.value for e in list(at.markdown) + list(at.caption) + list(at.subheader) + list(at.header)]
     return "\n".join(str(p) for p in parts)
+
+
+def numbers(values) -> list[float]:
+    """A chart's numbers as a plain list (plotly sends numeric arrays packed)."""
+    import base64
+
+    import numpy as np
+
+    if isinstance(values, dict) and "bdata" in values:
+        return np.frombuffer(base64.b64decode(values["bdata"]), dtype=np.dtype(values["dtype"])).tolist()
+    return [float(v) for v in values]

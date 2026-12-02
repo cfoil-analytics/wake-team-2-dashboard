@@ -3,7 +3,7 @@
 AC-1, AC-2 (question 1) and AC-4 (question 2) with "All boroughs".
 """
 
-from conftest import figure_with, open_screen, page_text, tile
+from conftest import figure_with, numbers, open_screen, page_text, tile
 
 from dashboard import metrics
 
@@ -42,7 +42,7 @@ def test_ac4_market_pulse_dollar_volume_matches_data_layer(engine):
     at = open_screen("market_pulse")
     fig = figure_with(at, "Dollar volume")
     assert list(fig.data[0].x) == ["2023", "2024", "2025", "2026"]
-    assert [round(float(v), 0) for v in fig.data[0].y] == [round(float(v), 0) for v in j["dollar_volume"]]
+    assert [round(v, 0) for v in numbers(fig.data[0].y)] == [round(float(v), 0) for v in j["dollar_volume"]]
     # Each point is labeled with its value and, after 2023, the change on the year before.
     labels = [a.text for a in fig.layout.annotations]
     expected = [f"${j.dollar_volume.iloc[0] / 1e9:,.1f}B"] + [

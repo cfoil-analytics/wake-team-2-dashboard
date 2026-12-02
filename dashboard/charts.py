@@ -57,6 +57,11 @@ def fmt(value, kind: str) -> str:
     return _PY[_kind(kind, number)].format(number)
 
 
+def takeaway(sentence: str) -> None:
+    """The one sentence a screen opens with: its main answer, with the number."""
+    st.markdown(f"## {sentence}")
+
+
 def headline(takeaway: str, note: str = "") -> None:
     """A section's headline: the takeaway as a sentence, then what it measures.
 
@@ -191,8 +196,12 @@ def line_chart(
     y_range: tuple[float, float] | None = None,
     height: int = 320,
     labels: list[list[str]] | None = None,
+    compact: bool = False,
 ) -> go.Figure:
     """Change over time, one or two lines. series is [(column, name), ...].
+
+    compact is for small side-by-side charts: each line ends in its value
+    alone (the names go in a caption) and the right margin is narrow.
 
     labels (with label_points) is ready-made point text for each series, such
     as ["$55.6B", "$56.6B (+2.0%)", ...], when the value alone is not enough.
@@ -208,7 +217,8 @@ def line_chart(
     for index, (column, name) in enumerate(series):
         color = ACCENT if index == 0 else DARK_NEUTRAL
         values = df[column]
-        end_label = [""] * (len(values) - 1) + [f"{name} {fmt(values.iloc[-1], kind)}".strip()]
+        end_text = fmt(values.iloc[-1], kind) if compact else f"{name} {fmt(values.iloc[-1], kind)}".strip()
+        end_label = [""] * (len(values) - 1) + [end_text]
         fig.add_trace(go.Scatter(
             x=df[x], y=values, mode="lines" if label_points else "lines+text", name=name,
             line={"color": color, "width": 3},
@@ -234,7 +244,8 @@ def line_chart(
         visible=not label_points,
     )
     _house(fig, height=height)
-    fig.update_layout(margin={"l": 0, "r": 40 if label_points else 150, "t": 10, "b": 0})
+    right = 40 if label_points else (55 if compact else 150)
+    fig.update_layout(margin={"l": 0, "r": right, "t": 10, "b": 0})
     if label_points and len(series) > 1:
         fig.update_layout(showlegend=True, legend={"orientation": "h", "y": 1.12, "x": 0})
     return fig
