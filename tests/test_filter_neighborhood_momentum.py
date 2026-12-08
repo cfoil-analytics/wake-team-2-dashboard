@@ -47,7 +47,7 @@ def test_ac12_staten_island_selection_only_staten_island(engine):
     assert 0 < len(island) < 28
 
     at = choose(open_screen("neighborhood_momentum"), "Borough", "Staten Island")
-    for fig in figures(at)[:2]:
+    for fig in figures(at)[1:3]:
         names = list(fig.data[0].y)
         assert len(names) == len(set(names)) == 20  # 27 qualify, so top 10 and bottom 10, no repeats
         assert set(names) <= island

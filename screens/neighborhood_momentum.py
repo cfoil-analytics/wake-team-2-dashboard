@@ -27,6 +27,23 @@ charts.takeaway(
 )
 
 
+# Question 6: Gaining, Losing and Mixed neighborhoods.
+counts = momentum["momentum_group"].value_counts()
+gaining, losing = int(counts.get("Gaining", 0)), int(counts.get("Losing", 0))
+charts.headline(
+    f"{gaining} neighborhoods show clear momentum, {losing} are losing it",
+    "Gaining: deals and median price both up. Losing: both down. Mixed: one up and one down. "
+    "Hover a dot for its neighborhood.",
+)
+charts.kpi_row([
+    {"label": group, "value": int(counts.get(group, 0)), "kind": "count",
+     "note": f"{counts.get(group, 0) / total:.1%} of {total}"}
+    for group in ("Gaining", "Losing", "Mixed")
+])
+charts.show(charts.quadrant_scatter(
+    momentum, "deal_change", "price_change", "momentum_group", "neighborhood_name"
+))
+
 def change_tile(label: str, row: pd.Series, column: str) -> dict:
     return {"label": label, "value": row["neighborhood_name"], "kind": "text",
             "delta": row[column], "delta_kind": "change"}
@@ -59,23 +76,6 @@ charts.headline(
     f"Change in median sale price, {period}. Single-property deals only, the same {total} neighborhoods.",
 )
 charts.show(charts.diverging_bar(momentum, "neighborhood_name", "price_change"))
-
-# Question 6: Gaining, Losing and Mixed neighborhoods.
-counts = momentum["momentum_group"].value_counts()
-gaining, losing = int(counts.get("Gaining", 0)), int(counts.get("Losing", 0))
-charts.headline(
-    f"{gaining} neighborhoods show clear momentum, {losing} are losing it",
-    "Gaining: deals and median price both up. Losing: both down. Mixed: one up and one down. "
-    "Hover a dot for its neighborhood.",
-)
-charts.kpi_row([
-    {"label": group, "value": int(counts.get(group, 0)), "kind": "count",
-     "note": f"{counts.get(group, 0) / total:.1%} of {total}"}
-    for group in ("Gaining", "Losing", "Mixed")
-])
-charts.show(charts.quadrant_scatter(
-    momentum, "deal_change", "price_change", "momentum_group", "neighborhood_name"
-))
 
 with st.expander(f"See all {total} neighborhoods"):
     group = st.radio("Show", ["All", "Gaining", "Losing", "Mixed"], horizontal=True)

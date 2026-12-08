@@ -1,22 +1,62 @@
-"""Screen 1: Overview. One headline per brief question."""
+"""Screen 1: Overview. The recommendation first, then the numbers behind it."""
 
 import streamlit as st
 
-from dashboard import charts, loaders
+from dashboard import charts, loaders, metrics
 
 years = loaders.jan_sep_market().set_index("year")
 now, before = years.loc[2026], years.loc[2025]
-momentum = loaders.neighborhood_momentum()["momentum_group"].value_counts()
+neighborhoods = loaders.neighborhood_momentum()
+momentum = neighborhoods["momentum_group"].value_counts()
 premiums = loaders.category_premiums(2026).sort_values("premium", ascending=False)
 top = premiums.iloc[0]
 bulk = loaders.bulk_share_jan_sep("all").set_index("year")["dollars_share"]
 
 volume_change = now["volume_change"]
+growing = volume_change >= 0
 charts.takeaway(
-    f"The market is {'still strengthening' if volume_change >= 0 else 'cooling'}: Jan–Sep 2026 "
-    f"dollar volume is {'up' if volume_change >= 0 else 'down'} {abs(volume_change):.1%} on 2025."
+    f"{charts.fmt(now['dollar_volume'], 'billions')} changed hands in Jan–Sep 2026, "
+    f"{'up' if growing else 'down'} {abs(volume_change):.1%} on 2025: the market is "
+    f"{'still growing, so buy selectively' if growing else 'cooling, so buy cautiously'}."
 )
 
+
+def neighborhood_list(group: str) -> str:
+    return "\n".join(
+        f"{i}. **{row.neighborhood_name}** ({row.borough_name})  \n"
+        f"Deals {charts.fmt(row.deal_change, 'change')} ({row.deals_prior:,.0f} → {row.deals_latest:,.0f}) · "
+        f"median price {charts.fmt(row.price_change, 'change')}"
+        for i, row in enumerate(metrics.momentum_shortlist(neighborhoods, group).itertuples(), 1)
+    )
+
+
+lean, pull, types = st.columns(3, border=True)
+with lean:
+    st.subheader("Lean in")
+    st.caption("Deals and median price both up")
+    st.markdown(neighborhood_list("Gaining"))
+    st.page_link("screens/neighborhood_momentum.py", label="See all neighborhoods")
+with pull:
+    st.subheader("Pull back")
+    st.caption("Deals and median price both down")
+    st.markdown(neighborhood_list("Losing"))
+    st.page_link("screens/neighborhood_momentum.py", label="See all neighborhoods", icon=":material/arrow_forward:")
+with types:
+    st.subheader("Highest-priced property types")
+    st.caption("Median price, Jan–Sep 2026, against the all-market median")
+    st.markdown("\n".join(
+        f"{i}. **{row.category_name}**  \n"
+        f"{charts.fmt(row.category_median, 'millions')} · {charts.fmt(row.premium, 'change')}".replace("$", "\\$")
+        for i, row in enumerate(premiums.head(5).itertuples(), 1)
+    ))
+    st.page_link("screens/property_premiums.py", label="See all property types")
+
+st.caption(
+    "Lean in and Pull back compare Oct 2025–Sep 2026 with the 12 months before. "
+    "They describe past trends, not a forecast."
+)
+
+st.subheader("The numbers behind it")
 charts.kpi_row([
     {"label": "Market direction", "value": now["median_price"], "kind": "money",
      "delta": now["median_change"], "delta_kind": "change", "versus": "vs Jan–Sep 2025",
