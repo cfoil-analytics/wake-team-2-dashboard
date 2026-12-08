@@ -53,7 +53,9 @@ charts.headline(
     f"Median sale price of each major category in Jan–Sep {YEAR}, and its premium over the "
     f"all-market median of {charts.fmt(market_median, 'money')}. Single-property deals only. "
     "The category name shows its median price.",
-    read="0% is the typical sale. +100% means that kind of property sells for twice as much.",
+    read="0% is the typical sale. +100% means that kind of property sells for twice as much. "
+    "This compares whole sale prices, so bigger assets such as whole buildings rank high partly "
+    "because of their size.",
 )
 st.selectbox("Year", YEAR_CHOICES, index=len(YEAR_CHOICES) - 1, key="premium_year")
 by_price = ranked.assign(
@@ -72,7 +74,7 @@ charts.headline(
     f"{possessive(fell['category_name'])} fell {abs(fell['shift_points']):.1f}",
     "Each category's premium over the all-market median in Jan–Sep 2023 and Jan–Sep 2026. "
     "The vertical line is the market median. The year selector does not change this chart.",
-    read="Gray dot is 2023, colored dot is 2026. The longer the line, the bigger the change.",
+    read="Gray dot is 2023, blue dot is 2026. The longer the line, the bigger the change.",
 )
 charts.show(charts.dumbbell(
     shift, "category_name", "premium_2023", "premium_2026", "Jan–Sep 2023", "Jan–Sep 2026"

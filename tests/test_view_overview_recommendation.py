@@ -33,7 +33,7 @@ c AS (
            (n.now_deals / n.old_deals - 1)::float8 AS d,
            (m.now_price / m.old_price - 1)::float8 AS p
     FROM n JOIN m USING (neighborhood_id) JOIN neighborhood h USING (neighborhood_id)
-    WHERE n.now_deals >= 50 AND n.old_deals >= 50)
+    WHERE n.now_deals >= 100 AND n.old_deals >= 100)
 SELECT * FROM c WHERE SIGN(d) = :sign AND SIGN(p) = :sign
 ORDER BY (d + p) / 2 * -:sign LIMIT 5
 """

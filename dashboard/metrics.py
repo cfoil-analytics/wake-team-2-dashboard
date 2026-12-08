@@ -105,13 +105,14 @@ def jan_sep_market(engine: sqlalchemy.Engine, borough: str | None = None) -> pd.
 
     Jan-Sep is January 1 to September 30, so every year covers the same months.
     One row per year, citywide or for one borough (for example "Brooklyn").
-    Columns: year, dollar_volume (each deal counted once), median_price
+    Columns: year, deals, dollar_volume (each deal counted once), median_price
     (single-property deals only), volume_change and median_change (a fraction
     against the year before: 0.0197 is +1.97%; empty for 2023).
     """
     sql = DEALS_SQL + """
         , yearly AS (
             SELECT EXTRACT(YEAR FROM d.sale_date)::int AS year,
+                   COUNT(*) AS deals,
                    SUM(d.sale_price)::float8 AS dollar_volume,
                    -- the median uses single-property deals only (one row in the deal)
                    (percentile_cont(0.5) WITHIN GROUP (ORDER BY d.sale_price)
@@ -122,7 +123,7 @@ def jan_sep_market(engine: sqlalchemy.Engine, borough: str | None = None) -> pd.
               AND (CAST(:borough AS text) IS NULL OR b.borough_name = :borough)
             GROUP BY 1
         )
-        SELECT year, dollar_volume, median_price,
+        SELECT year, deals, dollar_volume, median_price,
                dollar_volume / LAG(dollar_volume) OVER (ORDER BY year) - 1 AS volume_change,
                median_price / LAG(median_price) OVER (ORDER BY year) - 1 AS median_change
         FROM yearly
@@ -198,14 +199,16 @@ def neighborhood_momentum(engine: sqlalchemy.Engine, borough: str | None = None)
 
 
 
-def momentum_shortlist(momentum: pd.DataFrame, group: str, size: int = 5) -> pd.DataFrame:
+def momentum_shortlist(momentum: pd.DataFrame, group: str, size: int = 5, min_deals: int = 100) -> pd.DataFrame:
     """The neighborhoods to name for "Lean in" (Gaining) or "Pull back" (Losing).
 
     momentum: the rows of `neighborhood_momentum` (50+ deals in each period).
     Ranked by the average of deal change and price change: highest first for
-    Gaining, lowest first for Losing.
+    Gaining, lowest first for Losing. Only neighborhoods with at least
+    min_deals deals in each period can be recommended.
     """
-    rows = momentum[momentum["momentum_group"] == group]
+    rows = momentum[(momentum["momentum_group"] == group)
+                    & (momentum[["deals_latest", "deals_prior"]].min(axis=1) >= min_deals)]
     score = (rows["deal_change"] + rows["price_change"]) / 2
     order = score.sort_values(ascending=group == "Losing").index[:size]
     return rows.loc[order].reset_index(drop=True)
@@ -258,6 +261,45 @@ def category_premiums(engine: sqlalchemy.Engine, year: int) -> pd.DataFrame:
     df = read_sql(engine, sql)
     df = df[df["year"] == year].drop(columns="year")
     return df.sort_values("premium", ascending=False).reset_index(drop=True)
+
+def category_momentum(engine: sqlalchemy.Engine) -> pd.DataFrame:
+    """Each major category sorted into a momentum group, Jan-Sep 2026 vs 2025.
+
+    The neighborhood rule applied to property types: "Gaining" if the number of
+    deals and the median price both rose, "Losing" if both fell, otherwise
+    "Mixed". Deals are counted once each; medians use single-property deals.
+    Columns: category_name, deals_latest, deals_prior, deal_change,
+    price_change, momentum_group.
+    """
+    sql = DEALS_SQL + """
+        , major AS (
+            SELECT category_id FROM deals WHERE n_rows = 1
+            GROUP BY category_id HAVING COUNT(*) >= 1500
+        ),
+        yearly AS (
+            SELECT category_id, EXTRACT(YEAR FROM sale_date)::int AS year, COUNT(*) AS deals,
+                   percentile_cont(0.5) WITHIN GROUP (ORDER BY sale_price)
+                       FILTER (WHERE n_rows = 1) AS median_price
+            FROM deals
+            WHERE EXTRACT(MONTH FROM sale_date) <= 9
+              AND EXTRACT(YEAR FROM sale_date) IN (2025, 2026)
+            GROUP BY 1, 2
+        )
+        SELECT c.category_name, n.deals AS deals_latest, p.deals AS deals_prior,
+               (n.deals::float8 / p.deals - 1) AS deal_change,
+               (n.median_price / p.median_price - 1)::float8 AS price_change
+        FROM major
+        JOIN building_class_category c USING (category_id)
+        JOIN yearly n ON n.category_id = major.category_id AND n.year = 2026
+        JOIN yearly p ON p.category_id = major.category_id AND p.year = 2025
+        ORDER BY c.category_name
+    """
+    df = read_sql(engine, sql)
+    df["momentum_group"] = "Mixed"
+    df.loc[(df["deal_change"] > 0) & (df["price_change"] > 0), "momentum_group"] = "Gaining"
+    df.loc[(df["deal_change"] < 0) & (df["price_change"] < 0), "momentum_group"] = "Losing"
+    return df
+
 
 def premium_shift(engine: sqlalchemy.Engine) -> pd.DataFrame:
     """How each major category's premium moved from Jan-Sep 2023 to Jan-Sep 2026.

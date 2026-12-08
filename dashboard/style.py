@@ -9,7 +9,7 @@ h2 {font-size: 1.8rem !important; line-height: 1.3 !important;
     border-bottom: 3px solid #C9A45C; padding-bottom: .8rem !important; margin-bottom: 1.2rem;}
 h3 {font-size: 1.25rem !important;}
 [data-testid="stMetric"] {background: #FFFFFF; border: 1px solid #E5DFD3;
-    border-radius: 10px; padding: .9rem 1rem; min-height: 10.75rem;}
+    border-radius: 10px; padding: .9rem 1rem; min-height: 8.5rem;}
 [data-testid="stPlotlyChart"] {background: #FFFFFF; border: 1px solid #E5DFD3;
     border-radius: 10px; overflow: hidden;}
 [data-testid="stMarkdownContainer"] thead:has(th:empty) {display: none;}
@@ -36,6 +36,8 @@ h3 {font-size: 1.25rem !important;}
 .st-key-momentum_groups [data-testid="stMetricValue"] * {font-size: 3.5rem !important; line-height: 1.15 !important;}
 .st-key-momentum_groups [data-testid="stCaptionContainer"],
 .st-key-momentum_groups [data-testid="stCaptionContainer"] * {font-size: 1.2rem !important;}
+[class*="st-key-rec_"] {background: #FFFFFF; min-height: 13rem;}
+[class*="st-key-rec_"] li {font-size: 1.35rem !important; line-height: 2 !important;}
 </style>
 """
 

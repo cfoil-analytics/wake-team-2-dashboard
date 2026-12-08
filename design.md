@@ -167,6 +167,13 @@ Overview of four clickable boxes that give the answer first. Each chart makes
 one point, technical notes sit under "How we measured it", and boxes and
 charts are lined up and centered.
 
+Changed after reviewer feedback (these override the drawings above): every
+"is it growing?" claim compares January-September with January-September;
+only neighborhoods with 100 or more sales in each period are recommended;
+the Overview adds recommendation panels for neighborhoods and property types
+(the same both-rose / both-fell rule); the cover carries a
+Cornerstone header.
+
 ---
 
 ## Style rules

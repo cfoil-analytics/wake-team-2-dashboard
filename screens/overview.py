@@ -15,14 +15,17 @@ boroughs = loaders.bulk_dollars_by_borough("all").sort_values("bulk_dollars", as
 
 volume_change = now["volume_change"]
 growing = volume_change >= 0
+deals_change = now["deals"] / before["deals"] - 1
 charts.takeaway(
-    f"Jan–Sep 2026 sales {'up' if growing else 'down'} {abs(volume_change):.1%} to "
-    f"{charts.fmt(now['dollar_volume'], 'billions')}: buy {'selectively' if growing else 'cautiously'}."
+    f"Jan–Sep 2026 vs 2025: sales dollars {'up' if growing else 'down'} {abs(volume_change):.1%}, "
+    f"number of sales {'up' if deals_change >= 0 else 'down'} {abs(deals_change):.1%}: "
+    f"buy {'selectively' if growing else 'cautiously'}."
 )
 
 low = premiums.iloc[-1]
-lean = metrics.momentum_shortlist(neighborhoods, "Gaining")["neighborhood_name"]
-pull = metrics.momentum_shortlist(neighborhoods, "Losing")["neighborhood_name"]
+lean_rows = metrics.momentum_shortlist(neighborhoods, "Gaining")
+pull_rows = metrics.momentum_shortlist(neighborhoods, "Losing")
+lean, pull = lean_rows["neighborhood_name"], pull_rows["neighborhood_name"]
 leader = boroughs.iloc[0]
 leader_share = leader["bulk_dollars"] / boroughs["bulk_dollars"].sum()
 
@@ -43,12 +46,14 @@ cards = [
       "delta": top["premium"], "delta_kind": "change"},
      [f"{top['category_name']} sell {top['premium']:.0%} above typical",
       f"{low['category_name']} sell {abs(low['premium']):.0%} below",
+      "Whole buildings cost more partly because they are bigger",
       "A higher price does not mean higher profit"]),
     ("bulk", "screens/bulk_deals.py", "Open",
      {"label": "Bulk share of dollars", "value": bulk.loc[2026], "kind": "percent",
       "delta": (bulk.loc[2026] - bulk.loc[2023]) * 100, "delta_kind": "points", "versus": "vs 2023"},
      [f"{bulk.loc[2026]:.1%} of dollars, {'up' if bulk.loc[2026] >= bulk.loc[2023] else 'down'} "
       f"from {bulk.loc[2023]:.1%} in 2023",
+      f"{'Up' if bulk.loc[2026] >= bulk.loc[2025] else 'Down'} from {bulk.loc[2025]:.1%} in 2025",
       f"{leader['borough_name']} holds {leader_share:.0%} of bulk money since 2023"]),
 ]
 
@@ -60,6 +65,27 @@ for column, (key, page, link, tile, bullets) in zip(st.columns(4), cards):
             st.markdown(f"**{momentum.get('Losing', 0)} Losing**")
         st.markdown("\n".join(f"- {line}" for line in bullets).replace("$", "\\$"))
         st.page_link(page, label=link, icon=":material/arrow_forward:")
+
+
+def evidence(rows) -> str:
+    return "\n".join(f"- **{r.neighborhood_name}**" for r in rows.head(3).itertuples())
+
+
+st.subheader("Recommendation: neighborhoods")
+for column, title, rows in zip(st.columns(2), ("Put more money into", "Pull back from"), (lean_rows, pull_rows)):
+    with column, st.container(border=True, key=f"rec_hood_{title[:4]}"):
+        st.markdown(f"**{title}**\n\n{evidence(rows)}")
+st.caption("Only neighborhoods with at least 100 sales in each of the two years are recommended.")
+
+st.subheader("Recommendation: property types")
+types = loaders.category_momentum()
+for column, title, group in zip(st.columns(2), ("Pursue", "Pull back from"), ("Gaining", "Losing")):
+    rows = types[types["momentum_group"] == group].sort_values("price_change", ascending=group == "Losing")
+    lines = "\n".join(f"- **{r.category_name}**" for r in rows.itertuples()) or "- No property type meets the rule."
+    with column, st.container(border=True, key=f"rec_type_{title[:4]}"):
+        st.markdown(f"**{title}**\n\n{lines}")
+st.caption("Jan–Sep 2026 against Jan–Sep 2025: pursue where sales and typical price both rose, "
+           "pull back where both fell.")
 
 st.caption("Past trends, not a forecast. Neighborhoods compare Oct 2025–Sep 2026 with the year before.")
 
