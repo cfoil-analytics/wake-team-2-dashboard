@@ -27,11 +27,15 @@ def test_ac8_borough_chart_ignores_dropdown_and_shows_five(engine):
     assert (bronx.deals, bronx.median_price) == (881, 650000)
 
     at = open_screen("market_pulse")
-    before = [numbers(f.data[0].y) for f in figures(at)[2:]]
-    assert len(before) == 5
+    growth = figures(at)[2].data[0]
+    for name, shown in zip(growth.y, numbers(growth.x)):
+        q = metrics.quarterly_market(engine, name)["median_price"]
+        assert abs(shown - (q.iloc[-1] / q.iloc[0] - 1)) < 1e-9
+    before = [numbers(f.data[0].x) for f in figures(at)[2:]]
+    assert len(before) == 1 and len(before[0]) == 5  # one chart, five boroughs
     choose(at, "Borough", "Queens")
-    after = [numbers(f.data[0].y) for f in figures(at)[2:]]
-    assert len(after) == 5 and after == before  # the five small charts do not change
+    after = [numbers(f.data[0].x) for f in figures(at)[2:]]
+    assert after == before  # the borough chart does not change
     text = page_text(at)
     for shown in ("3,782", "$1,280,000", "881", "$650,000"):
-        assert shown in text  # Q3 2026 for Manhattan and the Bronx, written under their charts
+        assert shown in text  # Q3 2026 for Manhattan and the Bronx, in How we measured it

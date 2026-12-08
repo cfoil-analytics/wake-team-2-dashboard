@@ -198,6 +198,19 @@ def neighborhood_momentum(engine: sqlalchemy.Engine, borough: str | None = None)
 
 
 
+def momentum_shortlist(momentum: pd.DataFrame, group: str, size: int = 5) -> pd.DataFrame:
+    """The neighborhoods to name for "Lean in" (Gaining) or "Pull back" (Losing).
+
+    momentum: the rows of `neighborhood_momentum` (50+ deals in each period).
+    Ranked by the average of deal change and price change: highest first for
+    Gaining, lowest first for Losing.
+    """
+    rows = momentum[momentum["momentum_group"] == group]
+    score = (rows["deal_change"] + rows["price_change"]) / 2
+    order = score.sort_values(ascending=group == "Losing").index[:size]
+    return rows.loc[order].reset_index(drop=True)
+
+
 def category_premiums(engine: sqlalchemy.Engine, year: int) -> pd.DataFrame:
     """Median price and premium for each major category in one Jan-Sep year.
 

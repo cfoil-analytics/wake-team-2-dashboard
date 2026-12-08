@@ -5,12 +5,17 @@ import streamlit as st
 
 from dashboard import charts, loaders
 
-borough = st.sidebar.selectbox(
-    "Borough", [loaders.ALL_BOROUGHS] + loaders.BOROUGHS, key="momentum_borough"
-)
+# The dropdown is drawn under the headline, so its value is read first.
+borough = st.session_state.get("momentum_borough", loaders.ALL_BOROUGHS)
+
+
+def borough_picker() -> None:
+    st.selectbox("Borough", [loaders.ALL_BOROUGHS] + loaders.BOROUGHS, key="momentum_borough")
+
 momentum = loaders.neighborhood_momentum(borough)
 
 if momentum.empty:
+    borough_picker()
     charts.nothing_to_show("this borough")
     charts.committee_sentence()
     st.stop()
@@ -22,10 +27,33 @@ deal_up, deal_down = by_deals.iloc[0], by_deals.iloc[-1]
 price_up, price_down = by_price.iloc[0], by_price.iloc[-1]
 
 charts.takeaway(
-    f"{deal_up['neighborhood_name']} leads on deals ({charts.fmt(deal_up['deal_change'], 'change')}); "
-    f"{price_up['neighborhood_name']} leads on price ({charts.fmt(price_up['price_change'], 'change')})."
+    f"{deal_up['neighborhood_name']} leads on deals; "
+    f"{price_up['neighborhood_name']} leads on price."
 )
 
+
+borough_picker()
+charts.stakes("These are the neighborhoods to put money into, and the ones to avoid.")
+
+# Question 6: Gaining, Losing and Mixed neighborhoods.
+counts = momentum["momentum_group"].value_counts()
+gaining, losing = int(counts.get("Gaining", 0)), int(counts.get("Losing", 0))
+charts.headline(
+    f"{gaining} neighborhoods show clear momentum, {losing} are losing it",
+    "Gaining: deals and median price both up. Losing: both down. Mixed: one up and one down. "
+    "Hover a dot for its neighborhood.",
+    read="Each dot is a neighborhood. Top right (blue) is heating up; bottom left (red) is cooling down.",
+)
+with st.container(key="momentum_groups"):
+    charts.kpi_row([
+        {"label": group, "value": int(counts.get(group, 0)), "kind": "count",
+         "note": f"neighborhoods  \n{counts.get(group, 0) / total:.1%} of the {total} "
+                 "with enough sales to compare"}
+        for group in ("Gaining", "Losing", "Mixed")
+    ])
+charts.show(charts.quadrant_scatter(
+    momentum, "deal_change", "price_change", "momentum_group", "neighborhood_name"
+))
 
 def change_tile(label: str, row: pd.Series, column: str) -> dict:
     return {"label": label, "value": row["neighborhood_name"], "kind": "text",
@@ -49,6 +77,7 @@ if total < 20:
 charts.headline(
     f"{deal_up['neighborhood_name']} gained the most deals, {deal_down['neighborhood_name']} lost the most",
     f"Change in market deals, {period}. {eligible}.",
+    read="Longer bar, bigger change in the number of sales. Right is more sales, left is fewer.",
 )
 charts.show(charts.diverging_bar(momentum, "neighborhood_name", "deal_change"))
 
@@ -57,25 +86,9 @@ charts.headline(
     f"{price_up['neighborhood_name']}'s median price rose the most, "
     f"{price_down['neighborhood_name']}'s fell the most",
     f"Change in median sale price, {period}. Single-property deals only, the same {total} neighborhoods.",
+    read="Same idea, for the typical (middle) sale price. Right got pricier, left got cheaper.",
 )
 charts.show(charts.diverging_bar(momentum, "neighborhood_name", "price_change"))
-
-# Question 6: Gaining, Losing and Mixed neighborhoods.
-counts = momentum["momentum_group"].value_counts()
-gaining, losing = int(counts.get("Gaining", 0)), int(counts.get("Losing", 0))
-charts.headline(
-    f"{gaining} neighborhoods show clear momentum, {losing} are losing it",
-    "Gaining: deals and median price both up. Losing: both down. Mixed: one up and one down. "
-    "Hover a dot for its neighborhood.",
-)
-charts.kpi_row([
-    {"label": group, "value": int(counts.get(group, 0)), "kind": "count",
-     "note": f"{counts.get(group, 0) / total:.1%} of {total}"}
-    for group in ("Gaining", "Losing", "Mixed")
-])
-charts.show(charts.quadrant_scatter(
-    momentum, "deal_change", "price_change", "momentum_group", "neighborhood_name"
-))
 
 with st.expander(f"See all {total} neighborhoods"):
     group = st.radio("Show", ["All", "Gaining", "Losing", "Mixed"], horizontal=True)

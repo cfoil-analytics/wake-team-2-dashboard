@@ -20,7 +20,7 @@ def test_ac10_momentum_view_top_and_bottom_deal_change(engine):
     assert round(ranked.iloc[-1].deal_change * 100, 2) == -38.16
 
     at = open_screen("neighborhood_momentum")
-    names, values = _extremes(figures(at)[0])
+    names, values = _extremes(figures(at)[1])
     assert len(names) == 20 and sum(v > 0 for v in values) == 10
     assert (names[0], names[-1]) == ("Arden Heights", "South Beach")
     assert abs(values[0] - ranked.iloc[0].deal_change) < 1e-9
@@ -40,7 +40,7 @@ def test_ac13_momentum_view_price_change_extremes(engine):
     assert round(ranked.iloc[-1].price_change * 100, 2) == -41.76
 
     at = open_screen("neighborhood_momentum")
-    names, values = _extremes(figures(at)[1])
+    names, values = _extremes(figures(at)[2])
     assert len(names) == 20
     assert (names[0], names[-1]) == ("Holliswood", "Javits Center")
     assert abs(values[0] - ranked.iloc[0].price_change) < 1e-9
@@ -58,6 +58,6 @@ def test_ac14_momentum_view_group_counts(engine):
     assert tile(at, "Gaining").value == "51"
     assert tile(at, "Losing").value == "25"
     assert tile(at, "Mixed").value == "115"
-    scatter = figures(at)[2]
+    scatter = figures(at)[0]
     assert {t.name: len(numbers(t.x)) for t in scatter.data} == {"Gaining": 51, "Losing": 25, "Mixed": 115}
     assert "See all 191 neighborhoods" in [e.label for e in at.expander]

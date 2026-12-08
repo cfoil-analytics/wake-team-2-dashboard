@@ -20,13 +20,13 @@ import streamlit as st
 # The accent marks what the headline is about; everything else is neutral.
 # Red is kept for a loss or a miss. The accent matches primaryColor in
 # .streamlit/config.toml.
-ACCENT = "#1F5FA8"
-NEUTRAL = "#B4BAC1"
+ACCENT = "#1B4F72"
+NEUTRAL = "#CBD0D6"
 NEGATIVE = "#B23B3B"
-TEXT = "#1F2933"
-LIGHT = "#D5DAE0"  # a group that is shown but is not the story (for example "Mixed")
+TEXT = "#182635"
+LIGHT = "#E2E5E9"  # a group that is shown but is not the story (for example "Mixed")
 MUTED = "#7F93A8"  # below zero where red would wrongly say "decline"
-DARK_NEUTRAL = "#7B848E"  # the second line when two lines share a chart
+DARK_NEUTRAL = "#9AA3AD"  # the second line when two lines share a chart
 
 # d3 formats for chart labels, Python formats for headline numbers. Money
 # under $10 keeps its cents: a $5.65 average order must not read as $6.
@@ -59,18 +59,33 @@ def fmt(value, kind: str) -> str:
 
 def takeaway(sentence: str) -> None:
     """The one sentence a screen opens with: its main answer, with the number."""
-    st.markdown(f"## {sentence}")
+    st.markdown(f"## {_plain(sentence)}")
 
 
-def headline(takeaway: str, note: str = "") -> None:
+def _plain(words: str) -> str:
+    """Two dollar signs in one line would be read as a formula."""
+    return words.replace("$", "\\$")
+
+
+def stakes(words: str) -> None:
+    """Why this page matters to the buying decision, in plain English."""
+    st.markdown(f":material/flag: **Why it matters:** {_plain(words)}")
+
+
+def headline(takeaway: str, note: str = "", read: str = "", footnote: str = "") -> None:
     """A section's headline: the takeaway as a sentence, then what it measures.
 
     takeaway: the answer, with its number ("The South earns 35% of sales").
     note: the metric, its period, and its filters, from the spec.
     """
-    st.subheader(takeaway)
+    st.subheader(_plain(takeaway))
+    if read:
+        st.markdown(f"**How to read this:** {_plain(read)}")
     if note:
-        st.caption(note)
+        with st.expander("How we measured it"):
+            st.caption(_plain(note))
+            if footnote:
+                st.caption(footnote)
 
 
 def kpi_row(tiles: list[dict]) -> None:
@@ -103,7 +118,7 @@ def kpi_row(tiles: list[dict]) -> None:
         value = str(tile["value"]) if tile["kind"] == "text" else fmt(tile["value"], tile["kind"])
         column.metric(tile["label"], value, delta, delta_color=tile.get("delta_color", "normal"))
         if tile.get("note"):
-            column.caption(tile["note"])
+            column.caption(_plain(tile["note"]))
 
 
 def ranked_bar(
@@ -117,6 +132,7 @@ def ranked_bar(
     text: str | None = None,
     hover: str | None = None,
     pin_last: str | None = None,
+    aligned: bool = False,
 ) -> go.Figure:
     """Items ranked by size: horizontal bars, largest at the top.
 
@@ -127,7 +143,8 @@ def ranked_bar(
     Optional: negative_color paints bars below zero; text names a column of
     ready-made bar labels (such as "$16.1B (57%)"); hover names a column of
     ready-made hover text; pin_last names one item to draw in light gray at
-    the bottom, outside the ranking (such as "Mixed").
+    the bottom, outside the ranking (such as "Mixed"). aligned gives the chart
+    a fixed label column and one text size, so stacked charts share an axis.
     """
     body, pinned = df, None
     if pin_last is not None:
@@ -145,7 +162,7 @@ def ranked_bar(
             colors.append(NEUTRAL)
     if pinned is not None and len(pinned):
         data = pd.concat([data, pinned])
-        colors += [LIGHT] * len(pinned)
+        colors += [ACCENT if highlight == pin_last else LIGHT] * len(pinned)
     d3 = _D3[_kind(kind, data[value].abs().max())]
     fig = px.bar(data, x=value, y=label, orientation="h")
     fig.update_traces(
@@ -164,7 +181,13 @@ def ranked_bar(
     fig.update_yaxes(automargin=True)
     fig.update_xaxes(visible=False, rangemode="tozero")
     _pad_for_labels(fig, data[value])
-    return _house(fig, height=max(240, 34 * len(data) + 60))
+    _house(fig, height=max(240, 34 * len(data) + 60))
+    if aligned:
+        fig.update_yaxes(automargin=False)
+        fig.update_xaxes(range=[0, float(data[value].max()) * 1.02])
+        fig.update_layout(margin={"l": 220, "r": 130, "t": 12, "b": 12})
+        fig.update_traces(textfont={"size": 15, "color": TEXT})
+    return fig
 
 
 def trend_line(df: pd.DataFrame, date: str, value: str, kind: str = "money") -> go.Figure:
@@ -179,7 +202,7 @@ def trend_line(df: pd.DataFrame, date: str, value: str, kind: str = "money") -> 
     last = data.iloc[-1]
     fig.add_annotation(
         x=last[date], y=last[value], text=fmt(last[value], kind),
-        showarrow=False, xanchor="left", xshift=8, font={"color": ACCENT, "size": 14},
+        showarrow=False, xanchor="left", xshift=8, font={"color": ACCENT, "size": 18},
     )
     fig.update_xaxes(title=None, showgrid=False)
     fig.update_yaxes(title=None, tickformat=d3, gridcolor="#ECEEF1")
@@ -217,13 +240,13 @@ def line_chart(
     for index, (column, name) in enumerate(series):
         color = ACCENT if index == 0 else DARK_NEUTRAL
         values = df[column]
-        end_text = fmt(values.iloc[-1], kind) if compact else f"{name} {fmt(values.iloc[-1], kind)}".strip()
+        end_text = fmt(values.iloc[-1], kind) if compact else f"{name}<br>{fmt(values.iloc[-1], kind)}"
         end_label = [""] * (len(values) - 1) + [end_text]
         fig.add_trace(go.Scatter(
             x=df[x], y=values, mode="lines" if label_points else "lines+text", name=name,
             line={"color": color, "width": 3},
             text=None if label_points else end_label, textposition="middle right",
-            textfont={"color": color, "size": 13}, cliponaxis=False,
+            textfont={"color": TEXT, "size": 17}, cliponaxis=False,
             hovertemplate=f"{name}: %{{y:{d3}}}<extra></extra>",
         ))
         if label_points:
@@ -233,10 +256,13 @@ def line_chart(
             for position, (y_value, text) in enumerate(zip(values, texts)):
                 fig.add_annotation(
                     x=position, y=y_value, text=text, showarrow=False, yshift=16,
-                    font={"color": color, "size": 13}, bgcolor="rgba(255,255,255,0.85)",
+                    font={"color": TEXT, "size": 17}, bgcolor="rgba(250,248,244,0.85)",
                 )
     # Quarters and years are labels, not numbers: never draw "2,023.5".
-    fig.update_xaxes(title=None, showgrid=False, type="category")
+    fig.update_xaxes(
+        title=None, showgrid=False, type="category", tickangle=0, tickfont={"size": 14},
+        tickvals=list(df[x]), ticktext=[str(v).replace(" 20", "<br>'") for v in df[x]],
+    )
     fig.update_yaxes(
         title=None, tickformat=d3, gridcolor="#ECEEF1",
         rangemode="tozero" if zero else "normal",
@@ -244,11 +270,34 @@ def line_chart(
         visible=not label_points,
     )
     _house(fig, height=height)
-    right = 40 if label_points else (55 if compact else 150)
-    fig.update_layout(margin={"l": 0, "r": right, "t": 10, "b": 0})
+    left, right = (30, 30) if label_points else ((0, 60) if compact else (70, 125))
+    fig.update_layout(margin={"l": left, "r": right, "t": 10, "b": 8})
+    if label_points:
+        fig.update_xaxes(range=[-0.3, len(df) - 0.7])
+    elif len(series) == 2 and not compact:
+        # Two end labels: the higher line's sits above its end, the lower one's below,
+        # so they cannot overlap when the lines finish close together.
+        first_is_higher = df[series[0][0]].iloc[-1] >= df[series[1][0]].iloc[-1]
+        fig.data[0].textposition = "top right" if first_is_higher else "bottom right"
+        fig.data[1].textposition = "bottom right" if first_is_higher else "top right"
+        fig.update_layout(margin_t=48)
     if label_points and len(series) > 1:
         fig.update_layout(showlegend=True, legend={"orientation": "h", "y": 1.12, "x": 0})
     return fig
+
+
+def year_columns(df: pd.DataFrame, x: str, value: str, name: str, labels: list[str]) -> go.Figure:
+    """A few periods side by side, starting at zero; the latest in the accent."""
+    fig = go.Figure(go.Bar(
+        x=df[x], y=df[value], name=name, width=0.55,
+        marker_color=[NEUTRAL] * (len(df) - 1) + [ACCENT], hoverinfo="skip",
+    ))
+    for position, (y_value, text) in enumerate(zip(df[value], labels)):
+        fig.add_annotation(x=position, y=y_value, text=text, showarrow=False, yshift=14,
+                           font={"color": TEXT, "size": 18})
+    fig.update_xaxes(title=None, type="category", showgrid=False)
+    fig.update_yaxes(visible=False, rangemode="tozero", range=[0, float(df[value].max()) * 1.15])
+    return _house(fig, height=320)
 
 
 def diverging_bar(df: pd.DataFrame, label: str, value: str, kind: str = "change", top: int = 10) -> go.Figure:
@@ -259,7 +308,11 @@ def diverging_bar(df: pd.DataFrame, label: str, value: str, kind: str = "change"
     """
     ranked = df.sort_values(value, ascending=False)
     data = ranked if len(ranked) < 2 * top else pd.concat([ranked.head(top), ranked.tail(top)])
-    colors = [ACCENT if number >= 0 else NEGATIVE for number in data[value]]
+    colors = [
+        (ACCENT if i == 0 else "#B7C7D6") if number >= 0 else
+        (NEGATIVE if i == len(data) - 1 else "#E3BFBF")
+        for i, number in enumerate(data[value])
+    ]
     d3 = _D3[kind]
     fig = px.bar(data, x=value, y=label, orientation="h")
     fig.update_traces(
@@ -295,17 +348,27 @@ def quadrant_scatter(
             hovertemplate="%{text}<br>Deals %{x:+.1%}<br>Median price %{y:+.1%}<extra></extra>",
         ))
     distance = (df[x] / df[x].std()) ** 2 + (df[y] / df[y].std()) ** 2
-    for _, row in df.assign(_d=distance).nlargest(n_labels, "_d").iterrows():
+    clear = df.assign(_d=distance)[df[group] != "Mixed"]
+    for _, row in clear.nlargest(n_labels, "_d").iterrows():
         right = row[x] >= 0
         fig.add_annotation(
             x=row[x], y=row[y], text=row[name], showarrow=False,
             xanchor="left" if right else "right", xshift=8 if right else -8,
-            font={"size": 12, "color": TEXT},
+            font={"size": 16, "color": TEXT},
+        )
+    for text, x_at, y_at, color in (
+        ("<b>LEAN IN</b><br>more sales, higher prices", 0.99, 0.99, ACCENT),
+        ("<b>PULL BACK</b><br>fewer sales, lower prices", 0.01, 0.01, NEGATIVE),
+    ):
+        fig.add_annotation(
+            xref="paper", yref="paper", x=x_at, y=y_at, text=text, showarrow=False,
+            xanchor="right" if x_at > 0.5 else "left", yanchor="top" if y_at > 0.5 else "bottom",
+            font={"size": 18, "color": color},
         )
     fig.add_vline(x=0, line_color=TEXT, line_width=1)
     fig.add_hline(y=0, line_color=TEXT, line_width=1)
-    fig.update_xaxes(title="Change in market deals", tickformat=".0%", showgrid=False, zeroline=False)
-    fig.update_yaxes(title="Change in median price", tickformat=".0%", showgrid=False, zeroline=False)
+    fig.update_xaxes(title="Change in number of sales", tickformat=".0%", showgrid=False, zeroline=False)
+    fig.update_yaxes(title="Change in typical price", tickformat=".0%", showgrid=False, zeroline=False)
     _house(fig, height=440)
     fig.update_layout(
         margin={"l": 0, "r": 20, "t": 10, "b": 0},
@@ -324,19 +387,21 @@ def dumbbell(df: pd.DataFrame, label: str, start: str, end: str, start_name: str
     """
     data = df.assign(_change=(df[end] - df[start]) * 100).sort_values("_change")
     fig = go.Figure()
-    for _, row in data.iterrows():
+    colors = [NEUTRAL] * len(data)
+    colors[0], colors[-1] = NEGATIVE, ACCENT  # biggest fall, biggest rise
+    for color, (_, row) in zip(colors, data.iterrows()):
         fig.add_shape(
             type="line", x0=row[start], x1=row[end], y0=row[label], y1=row[label], layer="below",
-            line={"color": ACCENT if row[end] >= row[start] else NEGATIVE, "width": 3},
+            line={"color": color, "width": 5},
         )
     fig.add_trace(go.Scatter(
         x=data[start], y=data[label], mode="markers", name=start_name,
-        marker={"color": DARK_NEUTRAL, "size": 12},
+        marker={"color": DARK_NEUTRAL, "size": 16},
         hovertemplate=f"%{{y}}, {start_name}: %{{x:+.1%}}<extra></extra>",
     ))
     fig.add_trace(go.Scatter(
         x=data[end], y=data[label], mode="markers", name=end_name,
-        marker={"color": ACCENT, "size": 12},
+        marker={"color": colors, "size": 16},
         hovertemplate=f"%{{y}}, {end_name}: %{{x:+.1%}}<extra></extra>",
     ))
     low = float(data[[start, end]].min().min())
@@ -347,7 +412,7 @@ def dumbbell(df: pd.DataFrame, label: str, start: str, end: str, start_name: str
         x=[high + gap] * len(data), y=data[label], mode="text", showlegend=False,
         text=[fmt(change, "points") for change in data["_change"]],
         textposition="middle right", cliponaxis=False, hoverinfo="skip",
-        textfont={"size": 13, "color": TEXT},
+        textfont={"size": 17, "color": TEXT},
     ))
     fig.add_vline(x=0, line_color=TEXT, line_width=1)
     fig.update_yaxes(
@@ -367,7 +432,17 @@ def dumbbell(df: pd.DataFrame, label: str, start: str, end: str, start_name: str
 
 
 def show(fig: go.Figure) -> None:
-    """Put a chart on the page, full width, without the toolbar."""
+    """Put a chart on the page, full width, no toolbar, short enough to see whole."""
+    fig.update_layout(height=min(fig.layout.height or 400, 430))
+    fig.update_xaxes(automargin=True, tickfont_color=TEXT, title_font_color=TEXT)
+    fig.update_yaxes(tickfont_color=TEXT, title_font_color=TEXT)
+    if any(getattr(t, "orientation", None) == "h" for t in fig.data) or fig.layout.yaxis.categoryorder == "array":
+        rows = max(len(t.y) for t in fig.data if t.y is not None)
+        fig.update_yaxes(dtick=1, tickfont={"size": 14 if rows > 14 else 15})
+        if rows > 14:
+            fig.update_traces(textfont_size=13, selector={"type": "bar"})
+            fig.update_layout(bargap=0.15)
+    _center_bars(fig)
     st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
 
 
@@ -387,6 +462,23 @@ def nothing_to_show(what: str = "these filters") -> None:
     st.info(f"No data for {what}. Widen the filters to see results.")
 
 
+def _center_bars(fig: go.Figure) -> None:
+    """Even out a horizontal bar chart: a margin around the names, no dead space at the right.
+
+    Charts with a fixed label column (ranked_bar aligned=True) are left as they are.
+    """
+    bars = [t for t in fig.data if t.type == "bar" and t.orientation == "h"]
+    if not bars or fig.layout.margin.l == 220:
+        return
+    longest = max(len(str(name)) for t in bars for name in t.y)
+    low = min(0.0, min(float(v) for t in bars for v in t.x))
+    high = max(0.0, max(float(v) for t in bars for v in t.x))
+    pad = (high - low) * 0.13  # room for the value written past the end of a bar
+    fig.update_xaxes(range=[low - pad if low < 0 else 0, high + pad])
+    fig.update_yaxes(automargin=False)
+    fig.update_layout(margin={"l": int(7.6 * longest) + 28, "r": 24, "t": 12, "b": 12})
+
+
 def _pad_for_labels(fig: go.Figure, values: pd.Series) -> None:
     """Leave room beside bars that go below zero for their value labels.
 
@@ -404,7 +496,7 @@ def _house(fig: go.Figure, height: int) -> go.Figure:
         margin={"l": 0, "r": 60, "t": 10, "b": 0},
         plot_bgcolor="white",
         paper_bgcolor="white",
-        font={"color": TEXT, "size": 14},
+        font={"color": TEXT, "size": 18},
         showlegend=False,
     )
     return fig

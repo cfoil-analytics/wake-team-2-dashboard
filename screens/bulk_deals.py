@@ -34,12 +34,14 @@ def moved(change: float) -> str:
 
 
 charts.takeaway(
-    f"Bulk deals are a small share of deals ({last['deals_share']:.1%}) but a larger share of "
-    f"dollars ({last['dollars_share']:.1%}) in {last['quarter']}."
+    f"Bulk deals are a small share of deals but a larger share of "
+    f"dollars in {last['quarter']}."
     if last["dollars_share"] > last["deals_share"] else
     f"Bulk deals are {last['deals_share']:.1%} of deals and {last['dollars_share']:.1%} of dollars "
     f"in {last['quarter']}."
 )
+
+charts.stakes("A bulk deal is one sale covering several properties. A few huge ones can swing the totals, so we count each only once.")
 
 charts.kpi_row([
     {"label": f"Bulk share of deals, {last['quarter']}", "value": last["deals_share"], "kind": "percent",
@@ -61,6 +63,7 @@ charts.headline(
     f"{Scope} as a share of all market deals and of all dollar volume, by quarter, "
     f"{first['quarter']} to {last['quarter']}, all boroughs. A bulk deal is one sale covering two or "
     "more properties.",
+    read="The dark line is the share of money that went into bulk deals; the gray line is their share of sales.",
 )
 charts.show(charts.line_chart(
     quarters, "quarter", [("dollars_share", "Share of dollars"), ("deals_share", "Share of deals")],
@@ -92,6 +95,7 @@ charts.headline(
     f"vs {years['dollars_share'].iloc[0]:.1%} in {years['year'].iloc[0]}",
     f"Share of all dollar volume that came from {bundle_words}, Jan–Sep of each year: "
     f"{selected_totals}.{spike}",
+    read="Out of every $100 spent on property, how much went into bulk deals of each size.",
 )
 charts.show(charts.line_chart(lines, "year", series, kind="percent", zero=True, label_points=True))
 
@@ -107,30 +111,35 @@ charts.headline(
     f"{top_borough['borough_name']} accounts for {top_borough['bulk_dollars'] / total:.0%} of bulk dollars",
     f"Dollar volume of {bundle_words}, {first['quarter']} to {last['quarter']}, by borough and "
     "by property category, each with its share of the bulk total.",
+    read="Longer bar, more bulk-deal money. The first chart is by borough, the second by property type.",
 )
 charts.show(charts.ranked_bar(
     with_labels(boroughs), "borough_name", "bulk_dollars", kind="money", text="label", top=len(boroughs),
+    aligned=True,
 ))
 
 mixed = categories[categories["category_name"] == "Mixed"]
 named = categories[categories["category_name"] != "Mixed"].sort_values("bulk_dollars", ascending=False)
-rows = [named.head(8)]
+rows = [mixed, named.head(8)]
 note = ""
 if len(named) > 8:
     rows.append(pd.DataFrame({
         "category_name": ["All other categories"], "bulk_dollars": [named.iloc[8:]["bulk_dollars"].sum()],
     }))
     note = f" The {len(named) - 8} smallest categories are added together as \"All other categories\"."
-rows.append(mixed)
 category_rows = pd.concat(rows)
 charts.show(charts.ranked_bar(
     with_labels(category_rows), "category_name", "bulk_dollars", kind="money", text="label",
-    top=len(category_rows), pin_last="Mixed" if len(mixed) else None,
+    top=len(category_rows), pin_last="All other categories" if note else None,
+    highlight="Mixed", aligned=True,
 ))
 if len(mixed):
     st.caption(
-        f"\"Mixed\" (a bulk deal that spans several property categories) is about "
-        f"{float(mixed['bulk_dollars'].sum()) / total:.0%} of bulk dollars.{note}"
+        f"**Mixed** = one deal covering several property types: about "
+        f"{float(mixed['bulk_dollars'].sum()) / total:.0%} of bulk dollars."
     )
+    if note:
+        with st.expander("What is in All other categories?"):
+            st.caption(note.strip())
 
 charts.committee_sentence()

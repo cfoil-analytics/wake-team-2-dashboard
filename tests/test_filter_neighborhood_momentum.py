@@ -47,10 +47,10 @@ def test_ac12_staten_island_selection_only_staten_island(engine):
     assert 0 < len(island) < 28
 
     at = choose(open_screen("neighborhood_momentum"), "Borough", "Staten Island")
-    for fig in figures(at)[:2]:
+    for fig in figures(at)[1:3]:
         names = list(fig.data[0].y)
         assert len(names) == len(set(names)) == 20  # 27 qualify, so top 10 and bottom 10, no repeats
         assert set(names) <= island
-    scatter_names = {str(v) for t in figures(at)[2].data for v in t.text}
+    scatter_names = {str(v) for t in figures(at)[0].data for v in t.text}
     assert scatter_names == island
     assert f"{len(island)} eligible" in " ".join(e.value for e in at.caption)

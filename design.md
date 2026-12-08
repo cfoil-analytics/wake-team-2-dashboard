@@ -19,7 +19,7 @@ for each screen follow below once step 2 is done.
 |---|---|---|---|
 | 1 | Deals and median price by quarter | One line chart, both measures indexed to 100 at Q1 2023, each line labeled at its end. Two KPI tiles above (latest deals and latest median price, each with change since 2023). Headline states the answer. | Agreed |
 | 2 | Jan–Sep dollar volume by year | One line across 2023–2026, each point labeled with its value and % change on the prior year. One KPI tile: Jan–Sep 2026 volume with change vs 2025. | Agreed |
-| 3 | Same trend in each borough | Five small side-by-side line charts, one per borough, same indexed format and same scale as question 1. Ignores the borough filter. No KPI tiles. | Agreed |
+| 3 | Same trend in each borough | One ranked bar chart: change in median price, Q1 2023 to Q3 2026, one bar per borough, highest in accent. Each borough's latest deals and median price, and the committee sentence, sit under "How we measured it". Ignores the borough filter. | Changed in Make it yours |
 | 4 | Top and bottom 10 neighborhoods by deal change | One diverging horizontal bar chart: top 10 above (accent, bars right), bottom 10 below (red, bars left), shared axis with a zero line, each bar labeled to one decimal, no x-axis, no gridlines. Two KPI tiles (largest rise, largest fall); the 191 eligible neighborhoods go in the caption. Needs a new "diverging bar" row in the chart table and probably a helper in `charts.py`. | Agreed |
 | 5 | Top and bottom 10 neighborhoods by price change | Same diverging format as question 4. Two KPI tiles (largest price rise, largest fall); caption notes 191 eligible and single-property deals only. | Agreed |
 | 6 | Gaining, Losing and Mixed neighborhoods | Three KPI tiles (Gaining 51, Losing 25, Mixed 115, each with its share of the 191). Below them a quadrant scatter: deal change on x, price change on y, zero lines on both axes; Gaining accent, Losing red, Mixed light gray; labels only on the 3–4 most extreme neighborhoods, hover for the rest. Then an expander "See all 191 neighborhoods" with the full table (neighborhood, borough, deal change, price change, group), filterable by group, Gaining first. Needs a new "scatter" row in the chart table; show Helen before building. | Agreed |
@@ -28,7 +28,7 @@ for each screen follow below once step 2 is done.
 | 9 | New-construction premium | Ranked horizontal bars, 8 qualifying categories, premium labeled to one decimal; below-zero in muted blue-gray; top accent, rest gray. Hover shows newer and older median prices (the data layer must return both medians). Caption: Elevator Co-ops left out (fewer than 100 newer-building deals); gap may partly reflect location, since newer buildings cluster in different neighborhoods (an assumption, not tested). No tiles. | Agreed |
 | 10 | Bulk share by quarter | Line chart, 15 quarters, y-axis from 0: share of dollar volume (accent) and share of deals (gray), each labeled at its end. Three KPI tiles: Q3 2026 share of deals and of dollars (each with change vs Q1 2023) and total bulk dollars ($28.15B). The bundle-size toggle sits directly above this chart with a note that it applies to every chart on the screen: an exception to the sidebar rule. | Agreed |
 | 11 | Bulk share of dollars, Jan–Sep by year | Follows the bundle-size toggle, as the spec says. On "All bulk deals": two lines on one chart (small bundles and large bundles), with the all-bulk total (7.2%, 8.0%, 10.0%, 8.8%) in the headline. On "Small bundles" or "Large bundles": only that line. Each point labeled to one decimal; y-axis from 0. Caption: the 2025 large-bundle figure is driven by three Manhattan deals totaling $686M (63% of that year's large-bundle dollars); without them it would be about 0.6%. | Agreed; no spec change |
-| 12 | Bulk dollars by borough and by category | Two ranked horizontal bar charts, stacked: borough on top (Manhattan in accent, others gray), category below. Each bar labeled with dollars and share of bulk dollars ("$16.1B (57%)"). On the category chart, "Mixed" is pinned to the bottom in light gray, apart from the ranking; the caption notes it is about 48% of bulk dollars (computed from the selected toggle). No KPI tiles. Follows the bundle-size toggle. | Agreed |
+| 12 | Bulk dollars by borough and by category | Two ranked horizontal bar charts, stacked: borough on top (Manhattan in accent, others gray), category below. Each bar labeled with dollars and share of bulk dollars ("$16.1B (57%)"). Both charts share one label column. The category chart runs largest first with "Mixed" in accent and "All other categories" last; the caption notes it is about 48% of bulk dollars (computed from the selected toggle). No KPI tiles. Follows the bundle-size toggle. | Agreed |
 
 The diverging bar (questions 4–5), quadrant scatter (6) and dumbbell (8) are
 now rows in the chart table under "Style rules", with helpers in
@@ -51,7 +51,8 @@ parking spaces and storage units."
 |  $70.7B  ▲ 8.4% vs 2025    51 Gaining               Store Buildings        8.8% of dollars
 |  $900,000 median ▲ 4.7%    25 Losing                +192.2%                (2023: 7.2%)
 |
-| (the four tiles link to Screens 2, 3, 4 and 5; nothing else on this screen)
+| Each box: headline number, short bullets, "Open" pinned to the bottom. The whole box links to Screens 2, 3, 4 or 5.
+| Momentum box: 51 Gaining, 25 Losing, Lean in and Pull back. Note: past trends, not a forecast.
 | Committee sentence
 ```
 
@@ -67,15 +68,15 @@ parking spaces and storage units."
 |
 | Q1  Headline: "Deals are up 17% and prices 18% since Q1 2023"
 |     caption: what is counted, Q1 2023–Q3 2026, borough filter
-|     LINE CHART indexed to 100 (Q1 2023): Deals ----  Median price ----   (each labeled at its end)
+|     LINE CHART indexed to 100 (Q1 2023): end labels on two lines; higher line's label above, lower line's below
 |
 | Q2  Headline: "Jan–Sep dollar volume grew every year, +8.4% in 2026"
 |     caption
-|     LINE CHART, 2023..2026, each point labeled "$55.6B" / "+2.0%"
+|     COLUMNS, 2023..2026, labeled "$55.6B (+2.0%)"
 |
-| Q3  Headline: "The trend holds in every borough: Manhattan ..."   (ignores the borough filter)
+| Q3  Headline: "Median prices rose in 5 of 5 boroughs ..."   (ignores the borough filter)
 |     caption
-|     [Manhattan] [Brooklyn] [Queens] [Bronx] [Staten Island]   five small indexed line charts, same scale
+|     RANKED BARS, change in median price by borough
 | Committee sentence
 ```
 
@@ -97,7 +98,7 @@ parking spaces and storage units."
 |     DIVERGING BARS: same format
 |
 | Q6  Headline: "51 neighborhoods show clear momentum, 25 are losing it"
-|     [Gaining 51 (26.7%)] [Losing 25 (13.1%)] [Mixed 115 (60.2%)]
+|     Three boxes: large count, then "neighborhoods, 26.7% of the 191 with enough sales to compare" (Gaining, Losing, Mixed)
 |     QUADRANT SCATTER: x deal change, y price change, zero lines; accent / red / light gray; 3–4 labels, hover for rest
 |     v See all 191 neighborhoods   (expander: table, filter by group, Gaining first)
 | Committee sentence
@@ -148,7 +149,7 @@ parking spaces and storage units."
 |
 | Q12 Headline: "Manhattan accounts for 57% of bulk dollars"
 |     RANKED BARS by borough, labels "$16.1B (57%)"
-|     RANKED BARS by category, same labels; "Mixed" pinned at the bottom in light gray, caption: about 48% of bulk dollars
+|     RANKED BARS by category, same labels; "Mixed" first in accent, "All other categories" last; caption: Mixed is about 48% of bulk dollars
 | Committee sentence
 ```
 
@@ -159,7 +160,12 @@ screen in `spec.md` has a drawing.
 
 ## Make it yours
 
-<What your team made its own, and why, in a few sentences, in your own words. Written at the end of /dashkit:make-it-yours.>
+Our audience is a class that does not know the data, so we chose plain and
+clear over detailed: a navy, warm stone and brass look with large black text
+and white cards; a cover page with the brief; a menu across the top; and an
+Overview of four clickable boxes that give the answer first. Each chart makes
+one point, technical notes sit under "How we measured it", and boxes and
+charts are lined up and centered.
 
 ---
 
@@ -176,7 +182,7 @@ change, with this file updated in the same commit.
   comparison: last year, a target, or the average.
 - Then one section per framed question, in the order the stakeholder's
   decision needs them.
-- Filters sit in the sidebar and apply to the whole screen. Their defaults
+- The page menu runs across the top and filters sit under the headline (no sidebar). Their defaults
   show the most recent complete period. Exception: a filter that applies to
   one chart, or to a block of charts lower on the screen (the year selector
   on Property premiums, the bundle-size toggle on Bulk deals), sits directly
@@ -222,6 +228,9 @@ the chart with the team before building it, and add a row here.
   points (+29.4 pts).
 
 ### Color
+
+- Momentum scatter: Gaining in accent, Losing in red, Mixed in light gray,
+  with a legend naming each.
 
 - One accent color for what the headline is about; neutral gray for
   everything else; red only for a loss or a miss.

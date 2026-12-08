@@ -32,9 +32,11 @@ def above_or_below(premium: float) -> str:
 
 
 charts.takeaway(
-    f"{best['category_name']} command the biggest premium ({charts.fmt(best['premium'], 'change')}); "
+    f"{best['category_name']} command the biggest premium; "
     f"{worst['category_name']} sell at the deepest discount."
 )
+
+charts.stakes("This shows which kinds of property cost more or less than a typical sale. Costing more is not the same as earning more.")
 
 charts.kpi_row([
     {"label": "Highest premium", "value": best["category_name"], "kind": "text",
@@ -51,6 +53,7 @@ charts.headline(
     f"Median sale price of each major category in Jan–Sep {YEAR}, and its premium over the "
     f"all-market median of {charts.fmt(market_median, 'money')}. Single-property deals only. "
     "The category name shows its median price.",
+    read="0% is the typical sale. +100% means that kind of property sells for twice as much.",
 )
 st.selectbox("Year", YEAR_CHOICES, index=len(YEAR_CHOICES) - 1, key="premium_year")
 by_price = ranked.assign(
@@ -58,7 +61,7 @@ by_price = ranked.assign(
            for name, price in zip(ranked["category_name"], ranked["category_median"])]
 )
 charts.show(charts.ranked_bar(
-    by_price, "label", "premium", kind="change", top=len(by_price), negative_color=charts.MUTED,
+    by_price, "label", "premium", kind="change", top=len(by_price), negative_color=charts.LIGHT,
 ))
 
 # Question 8: how each premium moved from 2023 to 2026.
@@ -69,6 +72,7 @@ charts.headline(
     f"{possessive(fell['category_name'])} fell {abs(fell['shift_points']):.1f}",
     "Each category's premium over the all-market median in Jan–Sep 2023 and Jan–Sep 2026. "
     "The vertical line is the market median. The year selector does not change this chart.",
+    read="Gray dot is 2023, colored dot is 2026. The longer the line, the bigger the change.",
 )
 charts.show(charts.dumbbell(
     shift, "category_name", "premium_2023", "premium_2026", "Jan–Sep 2023", "Jan–Sep 2026"
@@ -87,6 +91,7 @@ charts.headline(
     "deals, Q1 2023 to Q3 2026. Elevator Co-ops are left out (fewer than 100 newer-building deals). "
     "The gap may partly reflect location, since newer buildings cluster in different neighborhoods "
     "(an assumption, not tested). Hover a bar for both medians.",
+    read="Right of the middle: newer buildings sell for more than older ones. Left: for less.",
 )
 newer_ranked = newer_ranked.assign(
     hover=[f"{charts.fmt(p, 'change')}: newer {charts.fmt(n, 'money')}, older {charts.fmt(o, 'money')}"
@@ -94,7 +99,7 @@ newer_ranked = newer_ranked.assign(
 )
 charts.show(charts.ranked_bar(
     newer_ranked, "category_name", "premium", kind="change", top=len(newer_ranked),
-    negative_color=charts.MUTED, hover="hover",
+    negative_color=charts.LIGHT, hover="hover",
 ))
 
 charts.committee_sentence()
