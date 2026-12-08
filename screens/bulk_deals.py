@@ -131,12 +131,15 @@ category_rows = pd.concat(rows)
 charts.show(charts.ranked_bar(
     with_labels(category_rows), "category_name", "bulk_dollars", kind="money", text="label",
     top=len(category_rows), pin_last="Mixed" if len(mixed) else None,
-    highlight=named.iloc[0]["category_name"],
+    highlight="Mixed",
 ))
 if len(mixed):
     st.caption(
-        f"\"Mixed\" (a bulk deal that spans several property categories) is about "
-        f"{float(mixed['bulk_dollars'].sum()) / total:.0%} of bulk dollars.{note}"
+        f"**Mixed** = one deal covering several property types: about "
+        f"{float(mixed['bulk_dollars'].sum()) / total:.0%} of bulk dollars."
     )
+    if note:
+        with st.expander("What is in All other categories?"):
+            st.caption(note.strip())
 
 charts.committee_sentence()

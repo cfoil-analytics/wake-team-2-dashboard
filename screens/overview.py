@@ -22,11 +22,11 @@ charts.takeaway(
 charts.kpi_row([
     {"label": "Market direction", "value": now["median_price"], "kind": "money",
      "delta": now["median_change"], "delta_kind": "change", "versus": "vs Jan–Sep 2025",
-     "note": f"Typical price. 2025: {charts.fmt(before['median_price'], 'money')}"},
+     "note": f"2025: {charts.fmt(before['median_price'], 'money')}"},
     {"label": "Neighborhood momentum", "value": f"{momentum.get('Gaining', 0)} Gaining", "kind": "text",
      "note": f"{momentum.get('Losing', 0)} Losing"},
     {"label": "Top premium", "value": top["category_name"], "kind": "text",
-     "delta": top["premium"], "delta_kind": "change", "note": "Above the typical price"},
+     "delta": top["premium"], "delta_kind": "change"},
     {"label": "Bulk share of dollars", "value": bulk.loc[2026], "kind": "percent",
      "delta": (bulk.loc[2026] - bulk.loc[2023]) * 100, "delta_kind": "points",
      "versus": "vs 2023", "note": f"2023: {bulk.loc[2023]:.1%}"},
@@ -58,19 +58,18 @@ with pull, st.container(key="pull"):
     st.markdown(neighborhood_list("Losing"), unsafe_allow_html=True)
     st.page_link("screens/neighborhood_momentum.py", label="See all", icon=":material/arrow_forward:")
 with types, st.container(key="types"):
-    st.subheader("Highest-priced property types")
+    st.subheader("Priciest types")
     st.markdown("".join(
         pick(
             row.category_name,
-            f"{charts.fmt(row.category_median, 'millions')} typical price".replace("$", "&#36;"),
+            f"{charts.fmt(row.category_median, 'millions')}".replace("$", "&#36;"),
         )
         for row in premiums.head(5).itertuples()
     ), unsafe_allow_html=True)
     st.page_link("screens/property_premiums.py", label="See all", icon=":material/arrow_forward:")
 
 st.caption(
-    "Lean in and Pull back compare Oct 2025–Sep 2026 with the 12 months before. "
-    "They describe past trends, not a forecast."
+    "Past trends (Oct 2025–Sep 2026 vs the year before), not a forecast."
 )
 
 charts.committee_sentence()

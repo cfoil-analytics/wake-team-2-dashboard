@@ -158,7 +158,7 @@ def ranked_bar(
             colors.append(NEUTRAL)
     if pinned is not None and len(pinned):
         data = pd.concat([data, pinned])
-        colors += [LIGHT] * len(pinned)
+        colors += [ACCENT if highlight == pin_last else LIGHT] * len(pinned)
     d3 = _D3[_kind(kind, data[value].abs().max())]
     fig = px.bar(data, x=value, y=label, orientation="h")
     fig.update_traces(
