@@ -32,7 +32,7 @@ def above_or_below(premium: float) -> str:
 
 
 charts.takeaway(
-    f"{best['category_name']} command the biggest premium ({charts.fmt(best['premium'], 'change')}); "
+    f"{best['category_name']} command the biggest premium; "
     f"{worst['category_name']} sell at the deepest discount."
 )
 

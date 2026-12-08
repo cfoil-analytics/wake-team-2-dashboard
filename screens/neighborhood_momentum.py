@@ -22,8 +22,8 @@ deal_up, deal_down = by_deals.iloc[0], by_deals.iloc[-1]
 price_up, price_down = by_price.iloc[0], by_price.iloc[-1]
 
 charts.takeaway(
-    f"{deal_up['neighborhood_name']} leads on deals ({charts.fmt(deal_up['deal_change'], 'change')}); "
-    f"{price_up['neighborhood_name']} leads on price ({charts.fmt(price_up['price_change'], 'change')})."
+    f"{deal_up['neighborhood_name']} leads on deals; "
+    f"{price_up['neighborhood_name']} leads on price."
 )
 
 

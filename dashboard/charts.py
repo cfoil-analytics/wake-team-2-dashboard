@@ -192,7 +192,7 @@ def trend_line(df: pd.DataFrame, date: str, value: str, kind: str = "money") -> 
     last = data.iloc[-1]
     fig.add_annotation(
         x=last[date], y=last[value], text=fmt(last[value], kind),
-        showarrow=False, xanchor="left", xshift=8, font={"color": ACCENT, "size": 14},
+        showarrow=False, xanchor="left", xshift=8, font={"color": ACCENT, "size": 17},
     )
     fig.update_xaxes(title=None, showgrid=False)
     fig.update_yaxes(title=None, tickformat=d3, gridcolor="#ECEEF1")
@@ -236,7 +236,7 @@ def line_chart(
             x=df[x], y=values, mode="lines" if label_points else "lines+text", name=name,
             line={"color": color, "width": 3},
             text=None if label_points else end_label, textposition="middle right",
-            textfont={"color": color, "size": 13}, cliponaxis=False,
+            textfont={"color": color, "size": 16}, cliponaxis=False,
             hovertemplate=f"{name}: %{{y:{d3}}}<extra></extra>",
         ))
         if label_points:
@@ -246,7 +246,7 @@ def line_chart(
             for position, (y_value, text) in enumerate(zip(values, texts)):
                 fig.add_annotation(
                     x=position, y=y_value, text=text, showarrow=False, yshift=16,
-                    font={"color": color, "size": 13}, bgcolor="rgba(250,248,244,0.85)",
+                    font={"color": color, "size": 16}, bgcolor="rgba(250,248,244,0.85)",
                 )
     # Quarters and years are labels, not numbers: never draw "2,023.5".
     fig.update_xaxes(title=None, showgrid=False, type="category")
@@ -257,7 +257,7 @@ def line_chart(
         visible=not label_points,
     )
     _house(fig, height=height)
-    right = 40 if label_points else (55 if compact else 150)
+    right = 40 if label_points else (60 if compact else 200)
     fig.update_layout(margin={"l": 0, "r": right, "t": 10, "b": 0})
     if label_points and len(series) > 1:
         fig.update_layout(showlegend=True, legend={"orientation": "h", "y": 1.12, "x": 0})
@@ -272,7 +272,7 @@ def year_columns(df: pd.DataFrame, x: str, value: str, name: str, labels: list[s
     ))
     for position, (y_value, text) in enumerate(zip(df[value], labels)):
         fig.add_annotation(x=position, y=y_value, text=text, showarrow=False, yshift=14,
-                           font={"color": TEXT, "size": 14})
+                           font={"color": TEXT, "size": 17})
     fig.update_xaxes(title=None, type="category", showgrid=False)
     fig.update_yaxes(visible=False, rangemode="tozero", range=[0, float(df[value].max()) * 1.15])
     return _house(fig, height=320)
@@ -332,7 +332,7 @@ def quadrant_scatter(
         fig.add_annotation(
             x=row[x], y=row[y], text=row[name], showarrow=False,
             xanchor="left" if right else "right", xshift=8 if right else -8,
-            font={"size": 12, "color": TEXT},
+            font={"size": 15, "color": TEXT},
         )
     for text, x_at, y_at, color in (
         ("<b>LEAN IN</b><br>more sales, higher prices", 0.99, 0.99, ACCENT),
@@ -341,7 +341,7 @@ def quadrant_scatter(
         fig.add_annotation(
             xref="paper", yref="paper", x=x_at, y=y_at, text=text, showarrow=False,
             xanchor="right" if x_at > 0.5 else "left", yanchor="top" if y_at > 0.5 else "bottom",
-            font={"size": 14, "color": color},
+            font={"size": 17, "color": color},
         )
     fig.add_vline(x=0, line_color=TEXT, line_width=1)
     fig.add_hline(y=0, line_color=TEXT, line_width=1)
@@ -374,12 +374,12 @@ def dumbbell(df: pd.DataFrame, label: str, start: str, end: str, start_name: str
         )
     fig.add_trace(go.Scatter(
         x=data[start], y=data[label], mode="markers", name=start_name,
-        marker={"color": DARK_NEUTRAL, "size": 12},
+        marker={"color": DARK_NEUTRAL, "size": 15},
         hovertemplate=f"%{{y}}, {start_name}: %{{x:+.1%}}<extra></extra>",
     ))
     fig.add_trace(go.Scatter(
         x=data[end], y=data[label], mode="markers", name=end_name,
-        marker={"color": colors, "size": 12},
+        marker={"color": colors, "size": 15},
         hovertemplate=f"%{{y}}, {end_name}: %{{x:+.1%}}<extra></extra>",
     ))
     low = float(data[[start, end]].min().min())
@@ -390,7 +390,7 @@ def dumbbell(df: pd.DataFrame, label: str, start: str, end: str, start_name: str
         x=[high + gap] * len(data), y=data[label], mode="text", showlegend=False,
         text=[fmt(change, "points") for change in data["_change"]],
         textposition="middle right", cliponaxis=False, hoverinfo="skip",
-        textfont={"size": 13, "color": TEXT},
+        textfont={"size": 16, "color": TEXT},
     ))
     fig.add_vline(x=0, line_color=TEXT, line_width=1)
     fig.update_yaxes(
@@ -447,7 +447,7 @@ def _house(fig: go.Figure, height: int) -> go.Figure:
         margin={"l": 0, "r": 60, "t": 10, "b": 0},
         plot_bgcolor="white",
         paper_bgcolor="white",
-        font={"color": TEXT, "size": 14},
+        font={"color": TEXT, "size": 17},
         showlegend=False,
     )
     return fig

@@ -34,8 +34,8 @@ def moved(change: float) -> str:
 
 
 charts.takeaway(
-    f"Bulk deals are a small share of deals ({last['deals_share']:.1%}) but a larger share of "
-    f"dollars ({last['dollars_share']:.1%}) in {last['quarter']}."
+    f"Bulk deals are a small share of deals but a larger share of "
+    f"dollars in {last['quarter']}."
     if last["dollars_share"] > last["deals_share"] else
     f"Bulk deals are {last['deals_share']:.1%} of deals and {last['dollars_share']:.1%} of dollars "
     f"in {last['quarter']}."

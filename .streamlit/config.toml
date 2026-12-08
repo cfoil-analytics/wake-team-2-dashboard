@@ -8,7 +8,8 @@ backgroundColor = "#FAF8F4"
 secondaryBackgroundColor = "#EFEBE3"
 textColor = "#182635"
 font = "sans serif"
-headingFont = "serif"
+headingFont = "sans serif"
+baseFontSize = 19
 baseRadius = "medium"
 
 [theme.sidebar]

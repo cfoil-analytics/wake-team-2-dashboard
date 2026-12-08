@@ -99,7 +99,7 @@ deals_up = sum(move > 0 for move in deal_moves.values())
 best = max(price_moves, key=price_moves.get)
 charts.headline(
     f"Median prices rose in {prices_up} of 5 boroughs and deals in {deals_up} of 5 since Q1 2023; "
-    f"{best} prices rose most ({charts.fmt(price_moves[best], 'change')})",
+    f"{best} prices rose most",
     "The same quarterly trend for each borough, Q1 2023 to Q3 2026, on one scale. "
     "Blue is median price, gray is deals; both start at 100. The borough dropdown does not change these charts.",
     read="One small chart per borough. The dark line is the typical price, the gray line the number of sales.",
