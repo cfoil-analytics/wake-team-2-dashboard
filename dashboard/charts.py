@@ -72,7 +72,7 @@ def stakes(words: str) -> None:
     st.markdown(f":material/flag: **Why it matters:** {_plain(words)}")
 
 
-def headline(takeaway: str, note: str = "", read: str = "") -> None:
+def headline(takeaway: str, note: str = "", read: str = "", footnote: str = "") -> None:
     """A section's headline: the takeaway as a sentence, then what it measures.
 
     takeaway: the answer, with its number ("The South earns 35% of sales").
@@ -84,6 +84,8 @@ def headline(takeaway: str, note: str = "", read: str = "") -> None:
     if note:
         with st.expander("How we measured it"):
             st.caption(_plain(note))
+            if footnote:
+                st.caption(footnote)
 
 
 def kpi_row(tiles: list[dict]) -> None:
@@ -130,6 +132,7 @@ def ranked_bar(
     text: str | None = None,
     hover: str | None = None,
     pin_last: str | None = None,
+    aligned: bool = False,
 ) -> go.Figure:
     """Items ranked by size: horizontal bars, largest at the top.
 
@@ -140,7 +143,8 @@ def ranked_bar(
     Optional: negative_color paints bars below zero; text names a column of
     ready-made bar labels (such as "$16.1B (57%)"); hover names a column of
     ready-made hover text; pin_last names one item to draw in light gray at
-    the bottom, outside the ranking (such as "Mixed").
+    the bottom, outside the ranking (such as "Mixed"). aligned gives the chart
+    a fixed label column and one text size, so stacked charts share an axis.
     """
     body, pinned = df, None
     if pin_last is not None:
@@ -177,7 +181,13 @@ def ranked_bar(
     fig.update_yaxes(automargin=True)
     fig.update_xaxes(visible=False, rangemode="tozero")
     _pad_for_labels(fig, data[value])
-    return _house(fig, height=max(240, 34 * len(data) + 60))
+    _house(fig, height=max(240, 34 * len(data) + 60))
+    if aligned:
+        fig.update_yaxes(automargin=False)
+        fig.update_xaxes(range=[0, float(data[value].max()) * 1.02])
+        fig.update_layout(margin={"l": 220, "r": 130, "t": 12, "b": 12})
+        fig.update_traces(textfont={"size": 15, "color": TEXT})
+    return fig
 
 
 def trend_line(df: pd.DataFrame, date: str, value: str, kind: str = "money") -> go.Figure:
@@ -230,7 +240,7 @@ def line_chart(
     for index, (column, name) in enumerate(series):
         color = ACCENT if index == 0 else DARK_NEUTRAL
         values = df[column]
-        end_text = fmt(values.iloc[-1], kind) if compact else f"{name} {fmt(values.iloc[-1], kind)}".strip()
+        end_text = fmt(values.iloc[-1], kind) if compact else f"{name}<br>{fmt(values.iloc[-1], kind)}"
         end_label = [""] * (len(values) - 1) + [end_text]
         fig.add_trace(go.Scatter(
             x=df[x], y=values, mode="lines" if label_points else "lines+text", name=name,
@@ -260,8 +270,17 @@ def line_chart(
         visible=not label_points,
     )
     _house(fig, height=height)
-    right = 40 if label_points else (60 if compact else 200)
-    fig.update_layout(margin={"l": 0, "r": right, "t": 10, "b": 0})
+    left, right = (30, 30) if label_points else ((0, 60) if compact else (70, 125))
+    fig.update_layout(margin={"l": left, "r": right, "t": 10, "b": 8})
+    if label_points:
+        fig.update_xaxes(range=[-0.3, len(df) - 0.7])
+    elif len(series) == 2 and not compact:
+        # Two end labels: the higher line's sits above its end, the lower one's below,
+        # so they cannot overlap when the lines finish close together.
+        first_is_higher = df[series[0][0]].iloc[-1] >= df[series[1][0]].iloc[-1]
+        fig.data[0].textposition = "top right" if first_is_higher else "bottom right"
+        fig.data[1].textposition = "bottom right" if first_is_higher else "top right"
+        fig.update_layout(margin_t=48)
     if label_points and len(series) > 1:
         fig.update_layout(showlegend=True, legend={"orientation": "h", "y": 1.12, "x": 0})
     return fig
@@ -325,7 +344,7 @@ def quadrant_scatter(
         part = df[df[group] == group_name]
         fig.add_trace(go.Scatter(
             x=part[x], y=part[y], mode="markers", name=group_name, text=part[name],
-            marker={"color": TEXT, "size": 9},
+            marker={"color": color, "size": 9},
             hovertemplate="%{text}<br>Deals %{x:+.1%}<br>Median price %{y:+.1%}<extra></extra>",
         ))
     distance = (df[x] / df[x].std()) ** 2 + (df[y] / df[y].std()) ** 2
@@ -423,6 +442,7 @@ def show(fig: go.Figure) -> None:
         if rows > 14:
             fig.update_traces(textfont_size=13, selector={"type": "bar"})
             fig.update_layout(bargap=0.15)
+    _center_bars(fig)
     st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
 
 
@@ -440,6 +460,23 @@ def committee_sentence() -> None:
 def nothing_to_show(what: str = "these filters") -> None:
     """The note shown when a filter leaves no rows."""
     st.info(f"No data for {what}. Widen the filters to see results.")
+
+
+def _center_bars(fig: go.Figure) -> None:
+    """Even out a horizontal bar chart: a margin around the names, no dead space at the right.
+
+    Charts with a fixed label column (ranked_bar aligned=True) are left as they are.
+    """
+    bars = [t for t in fig.data if t.type == "bar" and t.orientation == "h"]
+    if not bars or fig.layout.margin.l == 220:
+        return
+    longest = max(len(str(name)) for t in bars for name in t.y)
+    low = min(0.0, min(float(v) for t in bars for v in t.x))
+    high = max(0.0, max(float(v) for t in bars for v in t.x))
+    pad = (high - low) * 0.13  # room for the value written past the end of a bar
+    fig.update_xaxes(range=[low - pad if low < 0 else 0, high + pad])
+    fig.update_yaxes(automargin=False)
+    fig.update_layout(margin={"l": int(7.6 * longest) + 28, "r": 24, "t": 12, "b": 12})
 
 
 def _pad_for_labels(fig: go.Figure, values: pd.Series) -> None:

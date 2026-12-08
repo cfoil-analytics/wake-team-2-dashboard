@@ -27,25 +27,24 @@ leader = boroughs.iloc[0]
 leader_share = leader["bulk_dollars"] / boroughs["bulk_dollars"].sum()
 
 cards = [
-    ("market", "screens/market_pulse.py", "Open Market pulse",
+    ("market", "screens/market_pulse.py", "Open",
      {"label": "Market direction", "value": now["median_price"], "kind": "money",
       "delta": now["median_change"], "delta_kind": "change", "versus": "vs Jan–Sep 2025"},
      [f"Sales dollars {'up' if growing else 'down'} {abs(volume_change):.1%} to "
       f"{charts.fmt(now['dollar_volume'], 'billions')}",
       f"Typical price {charts.fmt(before['median_price'], 'money')} → {charts.fmt(now['median_price'], 'money')}",
       "Still growing: buy selectively" if growing else "Cooling: buy cautiously"]),
-    ("momentum", "screens/neighborhood_momentum.py", "Open Neighborhoods",
+    ("momentum", "screens/neighborhood_momentum.py", "Open",
      {"label": "Neighborhood momentum", "value": f"{momentum.get('Gaining', 0)} Gaining", "kind": "text"},
      [f"Lean in: {', '.join(lean.head(2))}",
-      f"Pull back: {', '.join(pull.head(2))}",
-      f"{momentum.get('Gaining', 0)} Gaining, {momentum.get('Losing', 0)} Losing"]),
-    ("premium", "screens/property_premiums.py", "Open Property types",
+      f"Pull back: {', '.join(pull.head(2))}"]),
+    ("premium", "screens/property_premiums.py", "Open",
      {"label": "Top premium", "value": top["category_name"], "kind": "text",
       "delta": top["premium"], "delta_kind": "change"},
      [f"{top['category_name']} sell {top['premium']:.0%} above typical",
       f"{low['category_name']} sell {abs(low['premium']):.0%} below",
       "A higher price does not mean higher profit"]),
-    ("bulk", "screens/bulk_deals.py", "Open Bulk deals",
+    ("bulk", "screens/bulk_deals.py", "Open",
      {"label": "Bulk share of dollars", "value": bulk.loc[2026], "kind": "percent",
       "delta": (bulk.loc[2026] - bulk.loc[2023]) * 100, "delta_kind": "points", "versus": "vs 2023"},
      [f"{bulk.loc[2026]:.1%} of dollars, {'up' if bulk.loc[2026] >= bulk.loc[2023] else 'down'} "
@@ -57,6 +56,8 @@ cards = [
 for column, (key, page, link, tile, bullets) in zip(st.columns(4), cards):
     with column, st.container(key=f"card_{key}"):
         charts.kpi_row([tile])
+        if key == "momentum":
+            st.markdown(f"**{momentum.get('Losing', 0)} Losing**")
         st.markdown("\n".join(f"- {line}" for line in bullets).replace("$", "\\$"))
         st.page_link(page, label=link, icon=":material/arrow_forward:")
 

@@ -115,23 +115,23 @@ charts.headline(
 )
 charts.show(charts.ranked_bar(
     with_labels(boroughs), "borough_name", "bulk_dollars", kind="money", text="label", top=len(boroughs),
+    aligned=True,
 ))
 
 mixed = categories[categories["category_name"] == "Mixed"]
 named = categories[categories["category_name"] != "Mixed"].sort_values("bulk_dollars", ascending=False)
-rows = [named.head(8)]
+rows = [mixed, named.head(8)]
 note = ""
 if len(named) > 8:
     rows.append(pd.DataFrame({
         "category_name": ["All other categories"], "bulk_dollars": [named.iloc[8:]["bulk_dollars"].sum()],
     }))
     note = f" The {len(named) - 8} smallest categories are added together as \"All other categories\"."
-rows.append(mixed)
 category_rows = pd.concat(rows)
 charts.show(charts.ranked_bar(
     with_labels(category_rows), "category_name", "bulk_dollars", kind="money", text="label",
-    top=len(category_rows), pin_last="Mixed" if len(mixed) else None,
-    highlight="Mixed",
+    top=len(category_rows), pin_last="All other categories" if note else None,
+    highlight="Mixed", aligned=True,
 ))
 if len(mixed):
     st.caption(

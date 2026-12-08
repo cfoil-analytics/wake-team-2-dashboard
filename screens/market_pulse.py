@@ -96,38 +96,26 @@ charts.show(charts.year_columns(
     years.assign(year=years["year"].astype(str)), "year", "dollar_volume", "Dollar volume", labels,
 ))
 
-# Question 3: the same trend in each borough, one scale for all five.
-by_borough = {name: indexed(loaders.quarterly_market(name)) for name in loaders.BOROUGHS}
-low = min(min(d["deals_index"].min(), d["price_index"].min()) for d in by_borough.values())
-high = max(max(d["deals_index"].max(), d["price_index"].max()) for d in by_borough.values())
+# Question 3: price growth in each borough, one bar each.
+by_borough = {name: loaders.quarterly_market(name) for name in loaders.BOROUGHS}
 price_moves = {b: d["median_price"].iloc[-1] / d["median_price"].iloc[0] - 1 for b, d in by_borough.items()}
 deal_moves = {b: d["deals"].iloc[-1] / d["deals"].iloc[0] - 1 for b, d in by_borough.items()}
 prices_up = sum(move > 0 for move in price_moves.values())
 deals_up = sum(move > 0 for move in deal_moves.values())
 best = max(price_moves, key=price_moves.get)
+latest = "; ".join(
+    f"{name} {d['deals'].iloc[-1]:,.0f} deals, {charts.fmt(d['median_price'].iloc[-1], 'money')} median"
+    for name, d in by_borough.items()
+)
 charts.headline(
     f"Median prices rose in {prices_up} of 5 boroughs and deals in {deals_up} of 5 since Q1 2023; "
     f"{best} prices rose most",
-    "The same quarterly trend for each borough, Q1 2023 to Q3 2026, on one scale. "
-    "Blue is median price, gray is deals; both start at 100. The borough dropdown does not change these charts.",
-    read="One small chart per borough. The dark line is the typical price, the gray line the number of sales.",
+    "Change in median sale price, Q1 2023 to Q3 2026. The borough dropdown does not change this chart. "
+    f"Q3 2026: {latest}.",
+    footnote=charts.COMMITTEE_SENTENCE,
 )
-for column, (name, data) in zip(st.columns(5), by_borough.items()):
-    with column:
-        st.markdown(f"**{name}**")
-        st.markdown(f"Prices **{charts.fmt(price_moves[name], 'change')}**")
-        small = charts.line_chart(
-            data, "quarter", [("deals_index", "Deals"), ("price_index", "Median price")],
-            kind="count", y_range=(low * 0.95, high * 1.05), height=220, compact=True,
-        )
-        small.data[0].line.color, small.data[0].line.width = charts.NEUTRAL, 2
-        small.data[1].line.color = small.data[1].textfont.color = charts.ACCENT
-        small.data[0].text = None
-        small.update_xaxes(showticklabels=False)
-        small.update_yaxes(showticklabels=False, showgrid=False)
-        small.add_hline(y=100, line_color=charts.LIGHT, line_width=1)
-        charts.show(small)
-        end = data.iloc[-1]
-        st.caption(f"{end['quarter']}: {end['deals']:,.0f} deals, {charts.fmt(end['median_price'], 'money')} median")
-
-charts.committee_sentence()
+growth = pd.DataFrame({"borough": list(price_moves), "move": list(price_moves.values())})
+growth["label"] = [charts.fmt(move, "change") for move in growth["move"]]
+charts.show(charts.ranked_bar(
+    growth, "borough", "move", kind="percent", text="label", top=len(growth), aligned=True,
+))

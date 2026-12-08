@@ -55,6 +55,7 @@ def test_ac24_bulk_view_borough_and_category_totals(engine):
     assert names[0] == "Manhattan" and abs(sum(values) - total) < 1
     by_category = figures(at)[3]
     cat_names, cat_values = list(by_category.data[0].y), numbers(by_category.data[0].x)
-    assert cat_names[-1] == "Mixed" and abs(cat_values[-1] - mixed) < 1
+    assert cat_names[0] == "Mixed" and abs(cat_values[0] - mixed) < 1
+    assert cat_names[-1] == "All other categories"
     assert abs(sum(cat_values) - total) < 1  # the category rows add up to the bulk total
     assert tile(at, "Bulk dollars, all quarters").value == "$28.15B"

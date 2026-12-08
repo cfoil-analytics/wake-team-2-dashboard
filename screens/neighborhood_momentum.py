@@ -44,11 +44,13 @@ charts.headline(
     "Hover a dot for its neighborhood.",
     read="Each dot is a neighborhood. Top right (blue) is heating up; bottom left (red) is cooling down.",
 )
-charts.kpi_row([
-    {"label": group, "value": int(counts.get(group, 0)), "kind": "count",
-     "note": f"{counts.get(group, 0) / total:.1%} of {total}"}
-    for group in ("Gaining", "Losing", "Mixed")
-])
+with st.container(key="momentum_groups"):
+    charts.kpi_row([
+        {"label": group, "value": int(counts.get(group, 0)), "kind": "count",
+         "note": f"neighborhoods  \n{counts.get(group, 0) / total:.1%} of the {total} "
+                 "with enough sales to compare"}
+        for group in ("Gaining", "Losing", "Mixed")
+    ])
 charts.show(charts.quadrant_scatter(
     momentum, "deal_change", "price_change", "momentum_group", "neighborhood_name"
 ))
