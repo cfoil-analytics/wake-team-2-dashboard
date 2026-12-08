@@ -36,38 +36,42 @@ if raw_quarters.empty or years.empty:
     st.stop()
 quarters = indexed(raw_quarters)
 first, last = quarters.iloc[0], quarters.iloc[-1]
-deals_change = last["deals"] / first["deals"] - 1
-price_change = last["median_price"] / first["median_price"] - 1
-latest_year = years.iloc[-1]
+# Growth is always Jan-Sep against Jan-Sep, so the seasons cannot distort it.
+base_year, prior_year, latest_year = years.iloc[0], years.iloc[-2], years.iloc[-1]
+deals_on_prior = latest_year["deals"] / prior_year["deals"] - 1
+deals_on_base = latest_year["deals"] / base_year["deals"] - 1
+price_on_prior = latest_year["median_change"]
+price_on_base = latest_year["median_price"] / base_year["median_price"] - 1
 
 charts.takeaway(
-    f"Deals are {moved(deals_change)} {abs(deals_change):.0%} and the median price is "
-    f"{moved(price_change)} {abs(price_change):.0%} since Q1 2023; Jan–Sep dollar volume is "
-    f"{moved(latest_year['volume_change'])} {abs(latest_year['volume_change']):.1%} on 2025."
+    f"Jan–Sep 2026: the median price is {moved(price_on_prior)} {abs(price_on_prior):.1%} on 2025, "
+    f"but the number of deals is {moved(deals_on_prior)} {abs(deals_on_prior):.1%}."
 )
 
 borough_picker()
 charts.stakes("Before choosing where to buy, we need to know if the whole market is growing or shrinking.")
 
 charts.kpi_row([
-    {"label": f"Deals, {last['quarter']}", "value": last["deals"], "kind": "count",
-     "delta": deals_change, "delta_kind": "change", "versus": f"since {first['quarter']}"},
-    {"label": f"Median price, {last['quarter']}", "value": last["median_price"], "kind": "money",
-     "delta": price_change, "delta_kind": "change", "versus": f"since {first['quarter']}"},
+    {"label": "Jan–Sep 2026 deals", "value": latest_year["deals"], "kind": "count",
+     "delta": deals_on_prior, "delta_kind": "change", "versus": "vs 2025"},
+    {"label": "Jan–Sep 2026 median price", "value": latest_year["median_price"], "kind": "money",
+     "delta": price_on_prior, "delta_kind": "change", "versus": "vs 2025"},
     {"label": "Jan–Sep dollar volume", "value": latest_year["dollar_volume"], "kind": "billions",
      "delta": latest_year["volume_change"], "delta_kind": "change", "versus": "vs 2025"},
 ])
 
 # Question 1: deals and median price by quarter, both indexed to 100.
 charts.headline(
-    f"Deals are {moved(deals_change)} {abs(deals_change):.0%} and prices "
-    f"{moved(price_change)} {abs(price_change):.0%} since Q1 2023",
+    f"Jan–Sep deals are {moved(deals_on_base)} {abs(deals_on_base):.1%} on 2023 and "
+    f"{moved(deals_on_prior)} {abs(deals_on_prior):.1%} on 2025; prices are "
+    f"{moved(price_on_base)} {abs(price_on_base):.1%} on 2023",
     f"Market deals and median sale price by quarter, {first['quarter']} to {last['quarter']}, "
     f"{where}. Each line is set to 100 at {first['quarter']}. "
     f"{first['quarter']}: {first['deals']:,.0f} deals, {charts.fmt(first['median_price'], 'money')} median. "
     f"{last['quarter']}: {last['deals']:,.0f} deals, {charts.fmt(last['median_price'], 'money')} median.",
     read="Both lines start at 100, so 118 means 18% higher than at the start of 2023. "
-    "The dark line is the typical (middle) sale price.",
+    "The dark line is the typical (middle) sale price. Deals rise and fall with the season, "
+    "so compare the same quarter of different years.",
 )
 trend = charts.line_chart(
     quarters, "quarter", [("deals_index", "Deals"), ("price_index", "Median price")], kind="count",
@@ -98,8 +102,9 @@ charts.show(charts.year_columns(
 
 # Question 3: price growth in each borough, one bar each.
 by_borough = {name: loaders.quarterly_market(name) for name in loaders.BOROUGHS}
-price_moves = {b: d["median_price"].iloc[-1] / d["median_price"].iloc[0] - 1 for b, d in by_borough.items()}
-deal_moves = {b: d["deals"].iloc[-1] / d["deals"].iloc[0] - 1 for b, d in by_borough.items()}
+by_year = {name: loaders.jan_sep_market(name) for name in loaders.BOROUGHS}
+price_moves = {b: d["median_price"].iloc[-1] / d["median_price"].iloc[0] - 1 for b, d in by_year.items()}
+deal_moves = {b: d["deals"].iloc[-1] / d["deals"].iloc[0] - 1 for b, d in by_year.items()}
 prices_up = sum(move > 0 for move in price_moves.values())
 deals_up = sum(move > 0 for move in deal_moves.values())
 best = max(price_moves, key=price_moves.get)
@@ -108,9 +113,9 @@ latest = "; ".join(
     for name, d in by_borough.items()
 )
 charts.headline(
-    f"Median prices rose in {prices_up} of 5 boroughs and deals in {deals_up} of 5 since Q1 2023; "
+    f"Median prices rose in {prices_up} of 5 boroughs and deals in {deals_up} of 5, Jan–Sep 2026 vs 2023; "
     f"{best} prices rose most",
-    "Change in median sale price, Q1 2023 to Q3 2026. The borough dropdown does not change this chart. "
+    "Change in median sale price, Jan–Sep 2023 to Jan–Sep 2026. The borough dropdown does not change this chart. "
     f"Q3 2026: {latest}.",
     footnote=charts.COMMITTEE_SENTENCE,
 )

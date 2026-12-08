@@ -164,3 +164,30 @@ def test_new_construction_reconciles_to_sql(engine):
         WHERE c.category_name = '13 CONDOS - ELEVATOR APARTMENTS' AND b.year_built >= 2015
     """)
     assert int(row["deals_new"]) == int(deals_new)
+
+def test_category_momentum_reconciles_to_sql(engine):
+    from dashboard.metrics import category_momentum
+
+    df = category_momentum(engine)
+    assert len(df) == 12
+    for row in df.itertuples():
+        for year, shown in ((2025, row.deals_prior), (2026, row.deals_latest)):
+            expected = scalar(engine, f"""
+                SELECT COUNT(*) FROM (
+                    SELECT 1 FROM sale s JOIN building_class_category c USING (category_id)
+                    WHERE s.sale_price >= 50000
+                      AND c.category_name NOT IN ('44 CONDO PARKING', '47 CONDO NON-BUSINESS STORAGE')
+                      AND s.sale_date BETWEEN DATE '{year}-01-01' AND DATE '{year}-09-30'
+                    GROUP BY s.sale_date, s.sale_price, s.borough_id, s.block
+                    HAVING COUNT(DISTINCT c.category_name) = 1
+                       AND MIN(c.category_name) = '{row.category_name}') d""")
+            assert shown == expected
+        medians = [scalar(engine, f"""
+            SELECT PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY q.sale_price)
+            FROM ({SINGLES}) q JOIN building_class_category c USING (category_id)
+            WHERE c.category_name = '{row.category_name}'
+              AND q.sale_date BETWEEN DATE '{year}-01-01' AND DATE '{year}-09-30'""")
+            for year in (2025, 2026)]
+        assert abs(row.price_change - (float(medians[1]) / float(medians[0]) - 1)) < 1e-9
+        both = (row.deal_change > 0, row.price_change > 0)
+        assert row.momentum_group == {(True, True): "Gaining", (False, False): "Losing"}.get(both, "Mixed")

@@ -330,7 +330,8 @@ def diverging_bar(df: pd.DataFrame, label: str, value: str, kind: str = "change"
 
 
 def quadrant_scatter(
-    df: pd.DataFrame, x: str, y: str, group: str, name: str, n_labels: int = 4
+    df: pd.DataFrame, x: str, y: str, group: str, name: str, n_labels: int = 4,
+    also: str | None = None,
 ) -> go.Figure:
     """Two measures against each other, with a zero line on each axis.
 
@@ -355,6 +356,12 @@ def quadrant_scatter(
             x=row[x], y=row[y], text=row[name], showarrow=False,
             xanchor="left" if right else "right", xshift=8 if right else -8,
             font={"size": 16, "color": TEXT},
+        )
+    named = set(clear.nlargest(n_labels, "_d")[name])
+    for _, row in df[(df[name] == also) & ~df[name].isin(named)].iterrows():
+        fig.add_annotation(
+            x=row[x], y=row[y], text=f"{row[name]} ({row[group]})", showarrow=True, arrowcolor=TEXT,
+            ax=-60, ay=30, font={"size": 16, "color": TEXT},
         )
     for text, x_at, y_at, color in (
         ("<b>LEAN IN</b><br>more sales, higher prices", 0.99, 0.99, ACCENT),
@@ -401,7 +408,7 @@ def dumbbell(df: pd.DataFrame, label: str, start: str, end: str, start_name: str
     ))
     fig.add_trace(go.Scatter(
         x=data[end], y=data[label], mode="markers", name=end_name,
-        marker={"color": colors, "size": 16},
+        marker={"color": ACCENT, "size": 16},
         hovertemplate=f"%{{y}}, {end_name}: %{{x:+.1%}}<extra></extra>",
     ))
     low = float(data[[start, end]].min().min())
@@ -417,15 +424,16 @@ def dumbbell(df: pd.DataFrame, label: str, start: str, end: str, start_name: str
     fig.add_vline(x=0, line_color=TEXT, line_width=1)
     fig.update_yaxes(
         categoryorder="array", categoryarray=list(data[label]), title=None,
-        automargin=True, showgrid=False,
+        automargin=False, showgrid=False,
     )
     fig.update_xaxes(
         title=None, tickformat=".0%", gridcolor="#ECEEF1", zeroline=False,
-        range=[low - gap, high + gap * 4],
+        range=[low - gap, high + gap * 4], automargin=False,
     )
     _house(fig, height=max(280, 34 * len(data) + 80))
     fig.update_layout(
-        margin={"l": 0, "r": 90, "t": 10, "b": 0},
+        # Room on every side so row names and axis percentages clear the card's edge.
+        margin={"l": 210, "r": 110, "t": 20, "b": 48, "pad": 6},
         showlegend=True, legend={"orientation": "h", "y": 1.08, "x": 0},
     )
     return fig

@@ -25,7 +25,7 @@ def test_ac22_large_bundles_selection_shows_yearly_shares(engine):
 
     # The toggle applies to every figure on the screen.
     quarters = metrics.bulk_share_by_quarter(engine, "large")
-    assert tile(at, "Bulk share of dollars, Q3 2026").value == f"{quarters['dollars_share'].iloc[-1]:.1%}"
+    assert tile(at, "Bulk share of dollars, Jan–Sep 2026").value == f"{large['dollars_share'].iloc[-1]:.1%}"
     dollars = figure_with(at, "Share of dollars").data[0]
     assert numbers(dollars.y) == list(quarters["dollars_share"])
     boroughs = metrics.bulk_dollars_by_borough(engine, "large")

@@ -46,6 +46,11 @@ def category_premiums(year: int) -> pd.DataFrame:
 
 
 @st.cache_data(ttl=600)
+def category_momentum() -> pd.DataFrame:
+    return nice_categories(metrics.category_momentum(db.get_engine()))
+
+
+@st.cache_data(ttl=600)
 def premium_shift() -> pd.DataFrame:
     return nice_categories(metrics.premium_shift(db.get_engine()))
 

@@ -30,26 +30,35 @@ total = float(boroughs["bulk_dollars"].sum())
 
 
 def moved(change: float) -> str:
-    return "rose" if change >= 0 else "fell"
+    return "up" if change >= 0 else "down"
 
 
-charts.takeaway(
-    f"Bulk deals are a small share of deals but a larger share of "
-    f"dollars in {last['quarter']}."
-    if last["dollars_share"] > last["deals_share"] else
-    f"Bulk deals are {last['deals_share']:.1%} of deals and {last['dollars_share']:.1%} of dollars "
-    f"in {last['quarter']}."
+# "Is it growing?" is answered Jan-Sep against Jan-Sep, as on the Overview.
+by_year = years.set_index("year")
+now, base, prior = by_year.loc[2026], by_year.loc[2023], by_year.loc[2025]
+on_base = now["dollars_share"] - base["dollars_share"]
+on_prior = now["dollars_share"] - prior["dollars_share"]
+if on_base > 0 and on_prior > 0:
+    verdict = "Yes, growing"
+elif on_base < 0 and on_prior < 0:
+    verdict = "No, shrinking"
+else:
+    verdict = "No steady growth"
+answer = (
+    f"{verdict}: bulk share of dollars was {now['dollars_share']:.1%} in Jan–Sep 2026, "
+    f"{moved(on_base)} from {base['dollars_share']:.1%} in 2023 and {moved(on_prior)} from "
+    f"{prior['dollars_share']:.1%} in 2025."
 )
+charts.takeaway(answer)
 
 charts.stakes("A bulk deal is one sale covering several properties. A few huge ones can swing the totals, so we count each only once.")
 
 charts.kpi_row([
-    {"label": f"Bulk share of deals, {last['quarter']}", "value": last["deals_share"], "kind": "percent",
-     "delta": (last["deals_share"] - first["deals_share"]) * 100, "delta_kind": "points",
-     "versus": f"vs {first['quarter']} ({first['deals_share']:.1%})"},
-    {"label": f"Bulk share of dollars, {last['quarter']}", "value": last["dollars_share"], "kind": "percent",
-     "delta": (last["dollars_share"] - first["dollars_share"]) * 100, "delta_kind": "points",
-     "versus": f"vs {first['quarter']} ({first['dollars_share']:.1%})"},
+    {"label": "Bulk share of deals, Jan–Sep 2026", "value": now["deals_share"], "kind": "percent",
+     "delta": (now["deals_share"] - prior["deals_share"]) * 100, "delta_kind": "points",
+     "versus": "vs 2025"},
+    {"label": "Bulk share of dollars, Jan–Sep 2026", "value": now["dollars_share"], "kind": "percent",
+     "delta": on_prior * 100, "delta_kind": "points", "versus": "vs 2025"},
     {"label": "Bulk dollars, all quarters", "value": f"${total / 1e9:,.2f}B", "kind": "text"},
 ])
 
@@ -58,11 +67,13 @@ st.caption("The bundle size applies to every chart and number on this screen.")
 
 # Question 10: bulk share of deals and dollars by quarter.
 charts.headline(
-    f"Bulk deals' share of dollars {moved(last['dollars_share'] - first['dollars_share'])} from "
-    f"{first['dollars_share']:.1%} to {last['dollars_share']:.1%} since {first['quarter']}",
+    f"Quarter to quarter, the bulk share of dollars swings between "
+    f"{quarters['dollars_share'].min():.1%} and {quarters['dollars_share'].max():.1%}",
     f"{Scope} as a share of all market deals and of all dollar volume, by quarter, "
     f"{first['quarter']} to {last['quarter']}, all boroughs. A bulk deal is one sale covering two or "
-    "more properties.",
+    "more properties. "
+    f"{first['quarter']}: {first['deals_share']:.1%} of deals, {first['dollars_share']:.1%} of dollars. "
+    f"{last['quarter']}: {last['deals_share']:.1%} of deals, {last['dollars_share']:.1%} of dollars.",
     read="The dark line is the share of money that went into bulk deals; the gray line is their share of sales.",
 )
 charts.show(charts.line_chart(

@@ -26,9 +26,10 @@ by_price = momentum.sort_values("price_change", ascending=False)
 deal_up, deal_down = by_deals.iloc[0], by_deals.iloc[-1]
 price_up, price_down = by_price.iloc[0], by_price.iloc[-1]
 
+deal_note = " (price fell, so it is Mixed)" if deal_up["price_change"] < 0 else ""
 charts.takeaway(
-    f"{deal_up['neighborhood_name']} leads on deals; "
-    f"{price_up['neighborhood_name']} leads on price."
+    f"{deal_up['neighborhood_name']} leads on deals{deal_note}; "
+    f"{price_up['neighborhood_name']} leads on price, on {price_up['deals_latest']:,.0f} sales."
 )
 
 
@@ -52,7 +53,8 @@ with st.container(key="momentum_groups"):
         for group in ("Gaining", "Losing", "Mixed")
     ])
 charts.show(charts.quadrant_scatter(
-    momentum, "deal_change", "price_change", "momentum_group", "neighborhood_name"
+    momentum, "deal_change", "price_change", "momentum_group", "neighborhood_name",
+    also=deal_up["neighborhood_name"],
 ))
 
 def change_tile(label: str, row: pd.Series, column: str) -> dict:
@@ -104,6 +106,8 @@ with st.expander(f"See all {total} neighborhoods"):
             "Deal change": table["deal_change"] * 100,
             "Price change": table["price_change"] * 100,
             "Group": table["momentum_group"],
+            "Sales, latest 12 months": table["deals_latest"],
+            "Sales, 12 months before": table["deals_prior"],
         }),
         hide_index=True,
         width="stretch",

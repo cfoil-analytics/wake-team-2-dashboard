@@ -18,9 +18,11 @@ def test_ac21_bulk_view_quarter_shares(engine):
     assert len(dollars.x) == 15 and dollars.x[0] == "Q1 2023" and dollars.x[-1] == "Q3 2026"
     assert numbers(dollars.y) == list(q["dollars_share"])
     assert numbers(deals.y) == list(q["deals_share"])
-    assert tile(at, "Bulk share of deals, Q3 2026").value == f"{last.deals_share:.1%}"
-    assert tile(at, "Bulk share of dollars, Q3 2026").value == f"{last.dollars_share:.1%}"
-    assert f"from {first.dollars_share:.1%} to {last.dollars_share:.1%}" in page_text(at)  # named in the headline
+    j = metrics.bulk_share_jan_sep(engine, "all").set_index("year")
+    assert tile(at, "Bulk share of deals, Jan–Sep 2026").value == f"{j.loc[2026, 'deals_share']:.1%}"
+    assert tile(at, "Bulk share of dollars, Jan–Sep 2026").value == f"{j.loc[2026, 'dollars_share']:.1%}"
+    text = page_text(at)
+    assert f"{first.dollars_share:.1%} of dollars" in text and f"{last.dollars_share:.1%} of dollars" in text
 
 
 def test_ac22_bulk_view_yearly_shares_all_bulk(engine):

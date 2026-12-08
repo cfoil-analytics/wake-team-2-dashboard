@@ -29,8 +29,8 @@ def test_ac8_borough_chart_ignores_dropdown_and_shows_five(engine):
     at = open_screen("market_pulse")
     growth = figures(at)[2].data[0]
     for name, shown in zip(growth.y, numbers(growth.x)):
-        q = metrics.quarterly_market(engine, name)["median_price"]
-        assert abs(shown - (q.iloc[-1] / q.iloc[0] - 1)) < 1e-9
+        j = metrics.jan_sep_market(engine, name)["median_price"]
+        assert abs(shown - (j.iloc[-1] / j.iloc[0] - 1)) < 1e-9
     before = [numbers(f.data[0].x) for f in figures(at)[2:]]
     assert len(before) == 1 and len(before[0]) == 5  # one chart, five boroughs
     choose(at, "Borough", "Queens")
