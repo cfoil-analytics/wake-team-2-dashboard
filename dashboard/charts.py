@@ -116,7 +116,7 @@ def kpi_row(tiles: list[dict]) -> None:
         value = str(tile["value"]) if tile["kind"] == "text" else fmt(tile["value"], tile["kind"])
         column.metric(tile["label"], value, delta, delta_color=tile.get("delta_color", "normal"))
         if tile.get("note"):
-            column.caption(tile["note"])
+            column.caption(_plain(tile["note"]))
 
 
 def ranked_bar(
@@ -249,7 +249,10 @@ def line_chart(
                     font={"color": color, "size": 16}, bgcolor="rgba(250,248,244,0.85)",
                 )
     # Quarters and years are labels, not numbers: never draw "2,023.5".
-    fig.update_xaxes(title=None, showgrid=False, type="category")
+    fig.update_xaxes(
+        title=None, showgrid=False, type="category", tickangle=0, tickfont={"size": 13},
+        tickvals=list(df[x]), ticktext=[str(v).replace(" 20", "<br>'") for v in df[x]],
+    )
     fig.update_yaxes(
         title=None, tickformat=d3, gridcolor="#ECEEF1",
         rangemode="tozero" if zero else "normal",
@@ -410,7 +413,15 @@ def dumbbell(df: pd.DataFrame, label: str, start: str, end: str, start_name: str
 
 
 def show(fig: go.Figure) -> None:
-    """Put a chart on the page, full width, without the toolbar."""
+    """Put a chart on the page, full width, no toolbar, short enough to see whole."""
+    fig.update_layout(height=min(fig.layout.height or 400, 430))
+    fig.update_xaxes(automargin=True)
+    if any(getattr(t, "orientation", None) == "h" for t in fig.data) or fig.layout.yaxis.categoryorder == "array":
+        rows = max(len(t.y) for t in fig.data if t.y is not None)
+        fig.update_yaxes(dtick=1, tickfont={"size": 13 if rows > 14 else 15})
+        if rows > 14:
+            fig.update_traces(textfont_size=13, selector={"type": "bar"})
+            fig.update_layout(bargap=0.15)
     st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
 
 

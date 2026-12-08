@@ -16,8 +16,10 @@ h3 {font-size: 1.25rem !important;}
 .st-key-pull {border-top-color: #B23B3B;}
 .st-key-types {border-top-color: #C9A45C;}
 [data-testid="stPlotlyChart"] {background: #FFFFFF; border: 1px solid #E5DFD3;
-    border-radius: 10px; padding: .8rem;}
+    border-radius: 10px; overflow: hidden;}
 [data-testid="stMarkdownContainer"] thead:has(th:empty) {display: none;}
+[data-testid="stMetricValue"] div {white-space: normal; font-size: 1.7rem; line-height: 1.25;}
+[data-testid="stMetric"] {height: 9.5rem;}
 .pick {padding: .55rem 0; border-top: 1px solid #EFEBE3; line-height: 1.45;}
 .pick b {font-size: 1rem;}
 .pick span {color: #66717D; font-size: .9rem;}

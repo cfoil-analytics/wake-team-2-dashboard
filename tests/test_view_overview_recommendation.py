@@ -49,5 +49,6 @@ def test_shortlists_reconcile_to_sql_and_show_on_screen(engine):
         for row, e in zip(got.itertuples(), expected):
             assert (row.deals_latest, row.deals_prior) == (e["now_deals"], e["old_deals"])
             assert abs(row.deal_change - e["d"]) < 1e-9 and abs(row.price_change - e["p"]) < 1e-9
-            assert f"Deals <b>{e['d']:+.1%}</b> · price <b>{e['p']:+.1%}</b><br><span>{e['old_deals']:,.0f} → {e['now_deals']:,.0f} deals" in shown
+            assert f"{e['old_deals']:,.0f} → {e['now_deals']:,.0f} deals" in shown
+            assert f"Sales {e['d']:+.1%} · price {e['p']:+.1%}" in shown
     assert "not a forecast" in shown
