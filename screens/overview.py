@@ -21,35 +21,45 @@ charts.takeaway(
 )
 
 
+def pick(name: str, where: str, figures: str) -> str:
+    return f'<div class="pick"><b>{name}</b> <span>{where}</span><div>{figures}</div></div>'
+
+
 def neighborhood_list(group: str) -> str:
-    return "\n".join(
-        f"{i}. **{row.neighborhood_name}** ({row.borough_name})  \n"
-        f"Deals {charts.fmt(row.deal_change, 'change')} ({row.deals_prior:,.0f} → {row.deals_latest:,.0f}) · "
-        f"median price {charts.fmt(row.price_change, 'change')}"
-        for i, row in enumerate(metrics.momentum_shortlist(neighborhoods, group).itertuples(), 1)
+    return "".join(
+        pick(
+            row.neighborhood_name, row.borough_name,
+            f"Deals <b>{charts.fmt(row.deal_change, 'change')}</b> · "
+            f"price <b>{charts.fmt(row.price_change, 'change')}</b><br>"
+            f"<span>{row.deals_prior:,.0f} → {row.deals_latest:,.0f} deals</span>",
+        )
+        for row in metrics.momentum_shortlist(neighborhoods, group).itertuples()
     )
 
 
-lean, pull, types = st.columns(3, border=True)
-with lean:
+lean, pull, types = st.columns(3)
+with lean, st.container(key="lean"):
     st.subheader("Lean in")
     st.caption("Deals and median price both up")
-    st.markdown(neighborhood_list("Gaining"))
-    st.page_link("screens/neighborhood_momentum.py", label="See all neighborhoods")
-with pull:
+    st.markdown(neighborhood_list("Gaining"), unsafe_allow_html=True)
+    st.page_link("screens/neighborhood_momentum.py", label="See all neighborhoods", icon=":material/arrow_forward:")
+with pull, st.container(key="pull"):
     st.subheader("Pull back")
     st.caption("Deals and median price both down")
-    st.markdown(neighborhood_list("Losing"))
+    st.markdown(neighborhood_list("Losing"), unsafe_allow_html=True)
     st.page_link("screens/neighborhood_momentum.py", label="See all neighborhoods", icon=":material/arrow_forward:")
-with types:
+with types, st.container(key="types"):
     st.subheader("Highest-priced property types")
     st.caption("Median price, Jan–Sep 2026, against the all-market median")
-    st.markdown("\n".join(
-        f"{i}. **{row.category_name}**  \n"
-        f"{charts.fmt(row.category_median, 'millions')} · {charts.fmt(row.premium, 'change')}".replace("$", "\\$")
-        for i, row in enumerate(premiums.head(5).itertuples(), 1)
-    ))
-    st.page_link("screens/property_premiums.py", label="See all property types")
+    st.markdown("".join(
+        pick(
+            row.category_name, "",
+            f"<b>{charts.fmt(row.category_median, 'millions')}</b> · {charts.fmt(row.premium, 'change')}"
+            .replace("$", "&#36;"),
+        )
+        for row in premiums.head(5).itertuples()
+    ), unsafe_allow_html=True)
+    st.page_link("screens/property_premiums.py", label="See all property types", icon=":material/arrow_forward:")
 
 st.caption(
     "Lean in and Pull back compare Oct 2025–Sep 2026 with the 12 months before. "

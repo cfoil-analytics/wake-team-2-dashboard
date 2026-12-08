@@ -1,0 +1,27 @@
+"""The look shared by every screen: cards, headline size, brass trim."""
+
+import streamlit as st
+
+CSS = """
+<style>
+.block-container {padding-top: 3.5rem; max-width: 1200px;}
+h2 {font-size: 1.9rem !important; line-height: 1.3 !important;
+    border-bottom: 3px solid #C9A45C; padding-bottom: .8rem !important; margin-bottom: 1rem;}
+h3 {font-size: 1.25rem !important;}
+[data-testid="stMetric"] {background: #FFFFFF; border: 1px solid #E5DFD3;
+    border-radius: 10px; padding: .9rem 1rem;}
+.st-key-lean, .st-key-pull, .st-key-types {background: #FFFFFF; border: 1px solid #E5DFD3;
+    border-top: 5px solid #1B4F72; border-radius: 10px; padding: 1rem 1.2rem; height: 100%;
+    box-shadow: 0 2px 10px rgba(20,40,60,.07);}
+.st-key-pull {border-top-color: #B23B3B;}
+.st-key-types {border-top-color: #C9A45C;}
+.pick {padding: .55rem 0; border-top: 1px solid #EFEBE3; line-height: 1.45;}
+.pick b {font-size: .98rem;}
+.pick span {color: #66717D; font-size: .8rem;}
+.pick div {font-size: .88rem;}
+</style>
+"""
+
+
+def apply() -> None:
+    st.html(CSS)

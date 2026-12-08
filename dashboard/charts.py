@@ -20,10 +20,10 @@ import streamlit as st
 # The accent marks what the headline is about; everything else is neutral.
 # Red is kept for a loss or a miss. The accent matches primaryColor in
 # .streamlit/config.toml.
-ACCENT = "#1F5FA8"
+ACCENT = "#1B4F72"
 NEUTRAL = "#B4BAC1"
 NEGATIVE = "#B23B3B"
-TEXT = "#1F2933"
+TEXT = "#182635"
 LIGHT = "#D5DAE0"  # a group that is shown but is not the story (for example "Mixed")
 MUTED = "#7F93A8"  # below zero where red would wrongly say "decline"
 DARK_NEUTRAL = "#7B848E"  # the second line when two lines share a chart
@@ -233,7 +233,7 @@ def line_chart(
             for position, (y_value, text) in enumerate(zip(values, texts)):
                 fig.add_annotation(
                     x=position, y=y_value, text=text, showarrow=False, yshift=16,
-                    font={"color": color, "size": 13}, bgcolor="rgba(255,255,255,0.85)",
+                    font={"color": color, "size": 13}, bgcolor="rgba(250,248,244,0.85)",
                 )
     # Quarters and years are labels, not numbers: never draw "2,023.5".
     fig.update_xaxes(title=None, showgrid=False, type="category")
