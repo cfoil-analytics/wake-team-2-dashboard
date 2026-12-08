@@ -4,7 +4,7 @@ import streamlit as st
 
 CSS = """
 <style>
-.block-container {padding-top: 3.5rem; max-width: 1200px;}
+.block-container {padding-top: 5rem; max-width: 1200px;}
 h2 {font-size: 1.8rem !important; line-height: 1.3 !important;
     border-bottom: 3px solid #C9A45C; padding-bottom: .8rem !important; margin-bottom: 1.2rem;}
 h3 {font-size: 1.25rem !important;}
@@ -17,10 +17,14 @@ h3 {font-size: 1.25rem !important;}
     overflow: visible !important; text-overflow: clip !important;
     font-size: 1.45rem !important; line-height: 1.3 !important;}
 [data-testid="stMetricDelta"] * {white-space: normal !important; font-size: .85rem !important;}
-[data-testid="stMetric"] {height: 8.8rem;}
 [data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] * {
     color: #182635 !important; opacity: 1 !important; font-size: 1rem !important;}
-[data-testid="stHorizontalBlock"]:has([data-testid="stMetric"]) {margin-top: 1.2rem;}
+[class*="st-key-card_"] {position: relative; background: #FFFFFF; border: 1px solid #E5DFD3;
+    border-radius: 12px; padding: 1rem; margin-top: 1.2rem; min-height: 25rem; cursor: pointer;}
+[class*="st-key-card_"]:hover {border-color: #1B4F72; box-shadow: 0 4px 14px rgba(20,40,60,.14);}
+[class*="st-key-card_"] * {position: static !important;}
+[class*="st-key-card_"] [data-testid="stPageLink"] a::after {content: ""; position: absolute !important; inset: 0;}
+[class*="st-key-card_"] [data-testid="stMetric"] {border: 0; padding: 0; min-height: 8rem;}
 </style>
 """
 

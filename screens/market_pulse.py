@@ -18,12 +18,19 @@ def indexed(df: pd.DataFrame) -> pd.DataFrame:
     )
 
 
-borough = st.sidebar.selectbox("Borough", [loaders.ALL_BOROUGHS] + loaders.BOROUGHS, key="market_borough")
+# The dropdown is drawn under the headline, so its value is read first.
+borough = st.session_state.get("market_borough", loaders.ALL_BOROUGHS)
+
+
+def borough_picker() -> None:
+    st.selectbox("Borough", [loaders.ALL_BOROUGHS] + loaders.BOROUGHS, key="market_borough")
+
 where = borough.lower() if borough == loaders.ALL_BOROUGHS else borough
 
 raw_quarters = loaders.quarterly_market(borough)
 years = loaders.jan_sep_market(borough)
 if raw_quarters.empty or years.empty:
+    borough_picker()
     charts.nothing_to_show(where)
     charts.committee_sentence()
     st.stop()
@@ -39,6 +46,7 @@ charts.takeaway(
     f"{moved(latest_year['volume_change'])} {abs(latest_year['volume_change']):.1%} on 2025."
 )
 
+borough_picker()
 charts.stakes("Before choosing where to buy, we need to know if the whole market is growing or shrinking.")
 
 charts.kpi_row([

@@ -11,9 +11,3 @@ font = "sans serif"
 headingFont = "sans serif"
 baseFontSize = 20
 baseRadius = "medium"
-
-[theme.sidebar]
-backgroundColor = "#14283C"
-secondaryBackgroundColor = "#23405C"
-textColor = "#F3EFE6"
-primaryColor = "#C9A45C"

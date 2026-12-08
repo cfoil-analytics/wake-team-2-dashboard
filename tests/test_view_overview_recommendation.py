@@ -1,7 +1,7 @@
-"""The recommendation chart on the Overview (Make it yours)."""
+"""The insight boxes on the Overview (Make it yours)."""
 
 import pytest
-from conftest import figures, numbers, open_screen, page_text
+from conftest import open_screen, page_text
 from sqlalchemy import text
 from test_metrics_neighborhoods import LATEST, PRIOR, SHARES
 
@@ -41,19 +41,18 @@ ORDER BY (d + p) / 2 * -:sign LIMIT 5
 
 def test_shortlists_reconcile_to_sql_and_show_on_screen(engine):
     momentum = neighborhood_momentum(engine)
-    at = open_screen("overview")
-    price, sales = figures(at)[0].data
-    start = 0
-    for group, sign in (("Gaining", 1), ("Losing", -1)):
+    shown = page_text(open_screen("overview"))
+    for group, sign, words in (("Gaining", 1, "Lean in"), ("Losing", -1, "Pull back")):
         with engine.connect() as conn:
             expected = conn.execute(text(SQL), {"sign": sign}).mappings().all()
         got = momentum_shortlist(momentum, group)
         assert list(got.neighborhood_name) == [e["neighborhood_name"] for e in expected]
         for row, e in zip(got.itertuples(), expected):
             assert (row.deals_latest, row.deals_prior) == (e["now_deals"], e["old_deals"])
-        shown = slice(start, start + 5)
-        assert [n.upper() for n in price.y[shown]] == [e["neighborhood_name"] for e in expected]
-        assert numbers(price.x)[shown] == pytest.approx([e["p"] for e in expected])
-        assert numbers(sales.x)[shown] == pytest.approx([e["d"] for e in expected])
-        start += 5
-    assert "not a forecast" in page_text(at)
+            assert row.deal_change == pytest.approx(e["d"]) and row.price_change == pytest.approx(e["p"])
+        line = next(l for l in shown.splitlines() if l.startswith(f"- {words}: "))
+        assert line.upper().endswith(f"{expected[0]['neighborhood_name']}, {expected[1]['neighborhood_name']}")
+    for bullet in ("Store Buildings sell 192% above typical", "Walkup Co-ops sell 56% below",
+                   "Manhattan holds 57% of bulk money"):  # reconciled in the metrics tests
+        assert bullet in shown
+    assert "not a forecast" in shown

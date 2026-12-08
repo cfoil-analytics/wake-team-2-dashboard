@@ -15,7 +15,6 @@ Number kinds: "money" ($1,234, or $5.65 under $10), "count" (1,234),
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
-from plotly.subplots import make_subplots
 import streamlit as st
 
 # The accent marks what the headline is about; everything else is neutral.
@@ -280,30 +279,6 @@ def year_columns(df: pd.DataFrame, x: str, value: str, name: str, labels: list[s
     fig.update_xaxes(title=None, type="category", showgrid=False)
     fig.update_yaxes(visible=False, rangemode="tozero", range=[0, float(df[value].max()) * 1.15])
     return _house(fig, height=320)
-
-
-def two_changes(df: pd.DataFrame, label: str, left: tuple[str, str], right: tuple[str, str]) -> go.Figure:
-    """Two changes for the same items side by side, rows in the order given.
-
-    left and right are (column, title). Up is the accent, down is red.
-    """
-    fig = make_subplots(cols=2, shared_yaxes=True, horizontal_spacing=0.04,
-                        subplot_titles=[left[1], right[1]])
-    for position, (column, title) in enumerate((left, right), 1):
-        values = df[column]
-        fig.add_trace(go.Bar(
-            x=values, y=df[label], orientation="h", name=title,
-            marker_color=[ACCENT if v >= 0 else NEGATIVE for v in values],
-            text=[f"{v:+.0%}" for v in values], textposition="outside", cliponaxis=False,
-            hovertemplate=f"%{{y}}, {title.lower()}: %{{x:+.1%}}<extra></extra>",
-        ), row=1, col=position)
-        span = float(values.abs().max())
-        fig.update_xaxes(visible=False, range=[-span * 1.4, span * 1.3], row=1, col=position)
-        fig.add_vline(x=0, line_color=TEXT, line_width=1, row=1, col=position)
-    fig.update_yaxes(autorange="reversed", automargin=True, dtick=1, showgrid=False)
-    _house(fig, height=430)
-    fig.update_layout(margin={"l": 0, "r": 20, "t": 35, "b": 0})
-    return fig
 
 
 def diverging_bar(df: pd.DataFrame, label: str, value: str, kind: str = "change", top: int = 10) -> go.Figure:

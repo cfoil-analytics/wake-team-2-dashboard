@@ -30,4 +30,4 @@ pages = [
     st.Page("screens/bulk_deals.py", title="Bulk deals"),
 ]
 
-st.navigation(pages).run()
+st.navigation(pages, position="top").run()

@@ -5,12 +5,17 @@ import streamlit as st
 
 from dashboard import charts, loaders
 
-borough = st.sidebar.selectbox(
-    "Borough", [loaders.ALL_BOROUGHS] + loaders.BOROUGHS, key="momentum_borough"
-)
+# The dropdown is drawn under the headline, so its value is read first.
+borough = st.session_state.get("momentum_borough", loaders.ALL_BOROUGHS)
+
+
+def borough_picker() -> None:
+    st.selectbox("Borough", [loaders.ALL_BOROUGHS] + loaders.BOROUGHS, key="momentum_borough")
+
 momentum = loaders.neighborhood_momentum(borough)
 
 if momentum.empty:
+    borough_picker()
     charts.nothing_to_show("this borough")
     charts.committee_sentence()
     st.stop()
@@ -27,6 +32,7 @@ charts.takeaway(
 )
 
 
+borough_picker()
 charts.stakes("These are the neighborhoods to put money into, and the ones to avoid.")
 
 # Question 6: Gaining, Losing and Mixed neighborhoods.
