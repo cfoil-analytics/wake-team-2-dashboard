@@ -15,6 +15,9 @@ h3 {font-size: 1.25rem !important;}
     box-shadow: 0 2px 10px rgba(20,40,60,.07);}
 .st-key-pull {border-top-color: #B23B3B;}
 .st-key-types {border-top-color: #C9A45C;}
+[data-testid="stPlotlyChart"] {background: #FFFFFF; border: 1px solid #E5DFD3;
+    border-radius: 10px; padding: .8rem;}
+[data-testid="stMarkdownContainer"] thead:has(th:empty) {display: none;}
 .pick {padding: .55rem 0; border-top: 1px solid #EFEBE3; line-height: 1.45;}
 .pick b {font-size: .98rem;}
 .pick span {color: #66717D; font-size: .8rem;}

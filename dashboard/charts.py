@@ -21,12 +21,12 @@ import streamlit as st
 # Red is kept for a loss or a miss. The accent matches primaryColor in
 # .streamlit/config.toml.
 ACCENT = "#1B4F72"
-NEUTRAL = "#B4BAC1"
+NEUTRAL = "#CBD0D6"
 NEGATIVE = "#B23B3B"
 TEXT = "#182635"
-LIGHT = "#D5DAE0"  # a group that is shown but is not the story (for example "Mixed")
+LIGHT = "#E2E5E9"  # a group that is shown but is not the story (for example "Mixed")
 MUTED = "#7F93A8"  # below zero where red would wrongly say "decline"
-DARK_NEUTRAL = "#7B848E"  # the second line when two lines share a chart
+DARK_NEUTRAL = "#9AA3AD"  # the second line when two lines share a chart
 
 # d3 formats for chart labels, Python formats for headline numbers. Money
 # under $10 keeps its cents: a $5.65 average order must not read as $6.
@@ -59,18 +59,31 @@ def fmt(value, kind: str) -> str:
 
 def takeaway(sentence: str) -> None:
     """The one sentence a screen opens with: its main answer, with the number."""
-    st.markdown(f"## {sentence}")
+    st.markdown(f"## {_plain(sentence)}")
 
 
-def headline(takeaway: str, note: str = "") -> None:
+def _plain(words: str) -> str:
+    """Two dollar signs in one line would be read as a formula."""
+    return words.replace("$", "\\$")
+
+
+def stakes(words: str) -> None:
+    """Why this page matters to the buying decision, in plain English."""
+    st.markdown(f":material/flag: **Why it matters:** {_plain(words)}")
+
+
+def headline(takeaway: str, note: str = "", read: str = "") -> None:
     """A section's headline: the takeaway as a sentence, then what it measures.
 
     takeaway: the answer, with its number ("The South earns 35% of sales").
     note: the metric, its period, and its filters, from the spec.
     """
-    st.subheader(takeaway)
+    st.subheader(_plain(takeaway))
+    if read:
+        st.markdown(f"**How to read this:** {_plain(read)}")
     if note:
-        st.caption(note)
+        with st.expander("How we measured it"):
+            st.caption(_plain(note))
 
 
 def kpi_row(tiles: list[dict]) -> None:
@@ -251,6 +264,20 @@ def line_chart(
     return fig
 
 
+def year_columns(df: pd.DataFrame, x: str, value: str, name: str, labels: list[str]) -> go.Figure:
+    """A few periods side by side, starting at zero; the latest in the accent."""
+    fig = go.Figure(go.Bar(
+        x=df[x], y=df[value], name=name, width=0.55,
+        marker_color=[NEUTRAL] * (len(df) - 1) + [ACCENT], hoverinfo="skip",
+    ))
+    for position, (y_value, text) in enumerate(zip(df[value], labels)):
+        fig.add_annotation(x=position, y=y_value, text=text, showarrow=False, yshift=14,
+                           font={"color": TEXT, "size": 14})
+    fig.update_xaxes(title=None, type="category", showgrid=False)
+    fig.update_yaxes(visible=False, rangemode="tozero", range=[0, float(df[value].max()) * 1.15])
+    return _house(fig, height=320)
+
+
 def diverging_bar(df: pd.DataFrame, label: str, value: str, kind: str = "change", top: int = 10) -> go.Figure:
     """The biggest risers above, the biggest fallers below, on one zero line.
 
@@ -259,7 +286,11 @@ def diverging_bar(df: pd.DataFrame, label: str, value: str, kind: str = "change"
     """
     ranked = df.sort_values(value, ascending=False)
     data = ranked if len(ranked) < 2 * top else pd.concat([ranked.head(top), ranked.tail(top)])
-    colors = [ACCENT if number >= 0 else NEGATIVE for number in data[value]]
+    colors = [
+        (ACCENT if i == 0 else "#B7C7D6") if number >= 0 else
+        (NEGATIVE if i == len(data) - 1 else "#E3BFBF")
+        for i, number in enumerate(data[value])
+    ]
     d3 = _D3[kind]
     fig = px.bar(data, x=value, y=label, orientation="h")
     fig.update_traces(
@@ -295,17 +326,27 @@ def quadrant_scatter(
             hovertemplate="%{text}<br>Deals %{x:+.1%}<br>Median price %{y:+.1%}<extra></extra>",
         ))
     distance = (df[x] / df[x].std()) ** 2 + (df[y] / df[y].std()) ** 2
-    for _, row in df.assign(_d=distance).nlargest(n_labels, "_d").iterrows():
+    clear = df.assign(_d=distance)[df[group] != "Mixed"]
+    for _, row in clear.nlargest(n_labels, "_d").iterrows():
         right = row[x] >= 0
         fig.add_annotation(
             x=row[x], y=row[y], text=row[name], showarrow=False,
             xanchor="left" if right else "right", xshift=8 if right else -8,
             font={"size": 12, "color": TEXT},
         )
+    for text, x_at, y_at, color in (
+        ("<b>LEAN IN</b><br>more sales, higher prices", 0.99, 0.99, ACCENT),
+        ("<b>PULL BACK</b><br>fewer sales, lower prices", 0.01, 0.01, NEGATIVE),
+    ):
+        fig.add_annotation(
+            xref="paper", yref="paper", x=x_at, y=y_at, text=text, showarrow=False,
+            xanchor="right" if x_at > 0.5 else "left", yanchor="top" if y_at > 0.5 else "bottom",
+            font={"size": 14, "color": color},
+        )
     fig.add_vline(x=0, line_color=TEXT, line_width=1)
     fig.add_hline(y=0, line_color=TEXT, line_width=1)
-    fig.update_xaxes(title="Change in market deals", tickformat=".0%", showgrid=False, zeroline=False)
-    fig.update_yaxes(title="Change in median price", tickformat=".0%", showgrid=False, zeroline=False)
+    fig.update_xaxes(title="Change in number of sales", tickformat=".0%", showgrid=False, zeroline=False)
+    fig.update_yaxes(title="Change in typical price", tickformat=".0%", showgrid=False, zeroline=False)
     _house(fig, height=440)
     fig.update_layout(
         margin={"l": 0, "r": 20, "t": 10, "b": 0},
@@ -324,10 +365,12 @@ def dumbbell(df: pd.DataFrame, label: str, start: str, end: str, start_name: str
     """
     data = df.assign(_change=(df[end] - df[start]) * 100).sort_values("_change")
     fig = go.Figure()
-    for _, row in data.iterrows():
+    colors = [NEUTRAL] * len(data)
+    colors[0], colors[-1] = NEGATIVE, ACCENT  # biggest fall, biggest rise
+    for color, (_, row) in zip(colors, data.iterrows()):
         fig.add_shape(
             type="line", x0=row[start], x1=row[end], y0=row[label], y1=row[label], layer="below",
-            line={"color": ACCENT if row[end] >= row[start] else NEGATIVE, "width": 3},
+            line={"color": color, "width": 5},
         )
     fig.add_trace(go.Scatter(
         x=data[start], y=data[label], mode="markers", name=start_name,
@@ -336,7 +379,7 @@ def dumbbell(df: pd.DataFrame, label: str, start: str, end: str, start_name: str
     ))
     fig.add_trace(go.Scatter(
         x=data[end], y=data[label], mode="markers", name=end_name,
-        marker={"color": ACCENT, "size": 12},
+        marker={"color": colors, "size": 12},
         hovertemplate=f"%{{y}}, {end_name}: %{{x:+.1%}}<extra></extra>",
     ))
     low = float(data[[start, end]].min().min())

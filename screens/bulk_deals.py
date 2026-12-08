@@ -41,6 +41,8 @@ charts.takeaway(
     f"in {last['quarter']}."
 )
 
+charts.stakes("A bulk deal is one sale covering several properties. A few huge ones can swing the totals, so we count each only once.")
+
 charts.kpi_row([
     {"label": f"Bulk share of deals, {last['quarter']}", "value": last["deals_share"], "kind": "percent",
      "delta": (last["deals_share"] - first["deals_share"]) * 100, "delta_kind": "points",
@@ -61,6 +63,7 @@ charts.headline(
     f"{Scope} as a share of all market deals and of all dollar volume, by quarter, "
     f"{first['quarter']} to {last['quarter']}, all boroughs. A bulk deal is one sale covering two or "
     "more properties.",
+    read="The dark line is the share of money that went into bulk deals; the gray line is their share of sales.",
 )
 charts.show(charts.line_chart(
     quarters, "quarter", [("dollars_share", "Share of dollars"), ("deals_share", "Share of deals")],
@@ -92,6 +95,7 @@ charts.headline(
     f"vs {years['dollars_share'].iloc[0]:.1%} in {years['year'].iloc[0]}",
     f"Share of all dollar volume that came from {bundle_words}, Jan–Sep of each year: "
     f"{selected_totals}.{spike}",
+    read="Out of every $100 spent on property, how much went into bulk deals of each size.",
 )
 charts.show(charts.line_chart(lines, "year", series, kind="percent", zero=True, label_points=True))
 
@@ -107,6 +111,7 @@ charts.headline(
     f"{top_borough['borough_name']} accounts for {top_borough['bulk_dollars'] / total:.0%} of bulk dollars",
     f"Dollar volume of {bundle_words}, {first['quarter']} to {last['quarter']}, by borough and "
     "by property category, each with its share of the bulk total.",
+    read="Longer bar, more bulk-deal money. The first chart is by borough, the second by property type.",
 )
 charts.show(charts.ranked_bar(
     with_labels(boroughs), "borough_name", "bulk_dollars", kind="money", text="label", top=len(boroughs),
@@ -126,6 +131,7 @@ category_rows = pd.concat(rows)
 charts.show(charts.ranked_bar(
     with_labels(category_rows), "category_name", "bulk_dollars", kind="money", text="label",
     top=len(category_rows), pin_last="Mixed" if len(mixed) else None,
+    highlight=named.iloc[0]["category_name"],
 ))
 if len(mixed):
     st.caption(

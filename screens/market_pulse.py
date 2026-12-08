@@ -39,6 +39,8 @@ charts.takeaway(
     f"{moved(latest_year['volume_change'])} {abs(latest_year['volume_change']):.1%} on 2025."
 )
 
+charts.stakes("Before choosing where to buy, we need to know if the whole market is growing or shrinking.")
+
 charts.kpi_row([
     {"label": f"Deals, {last['quarter']}", "value": last["deals"], "kind": "count",
      "delta": deals_change, "delta_kind": "change", "versus": f"since {first['quarter']}"},
@@ -56,10 +58,16 @@ charts.headline(
     f"{where}. Each line is set to 100 at {first['quarter']}. "
     f"{first['quarter']}: {first['deals']:,.0f} deals, {charts.fmt(first['median_price'], 'money')} median. "
     f"{last['quarter']}: {last['deals']:,.0f} deals, {charts.fmt(last['median_price'], 'money')} median.",
+    read="Both lines start at 100, so 118 means 18% higher than at the start of 2023. "
+    "The dark line is the typical (middle) sale price.",
 )
-charts.show(charts.line_chart(
+trend = charts.line_chart(
     quarters, "quarter", [("deals_index", "Deals"), ("price_index", "Median price")], kind="count",
-))
+)
+trend.data[0].line.color = trend.data[0].textfont.color = charts.DARK_NEUTRAL
+trend.data[1].line.color = trend.data[1].textfont.color = charts.ACCENT
+trend.data[1].line.width = 5
+charts.show(trend)
 
 # Question 2: Jan-Sep dollar volume by year.
 labels = [charts.fmt(years["dollar_volume"].iloc[0], "billions")] + [
@@ -74,10 +82,10 @@ charts.headline(
      f"{abs(latest_year['volume_change']):.1%} in 2026 on 2025"),
     f"Dollar volume of market deals from January to September of each year, {where}. "
     "Each label shows the change on the year before.",
+    read="Each bar is all the money spent on property from January to September. Taller means a busier market.",
 )
-charts.show(charts.line_chart(
-    years.assign(year=years["year"].astype(str)), "year", [("dollar_volume", "Dollar volume")],
-    kind="money", label_points=True, labels=[labels],
+charts.show(charts.year_columns(
+    years.assign(year=years["year"].astype(str)), "year", "dollar_volume", "Dollar volume", labels,
 ))
 
 # Question 3: the same trend in each borough, one scale for all five.
@@ -93,15 +101,24 @@ charts.headline(
     f"Median prices rose in {prices_up} of 5 boroughs and deals in {deals_up} of 5 since Q1 2023; "
     f"{best} prices rose most ({charts.fmt(price_moves[best], 'change')})",
     "The same quarterly trend for each borough, Q1 2023 to Q3 2026, on one scale. "
-    "Blue is deals, gray is median price; both start at 100. The borough dropdown does not change these charts.",
+    "Blue is median price, gray is deals; both start at 100. The borough dropdown does not change these charts.",
+    read="One small chart per borough. The dark line is the typical price, the gray line the number of sales.",
 )
 for column, (name, data) in zip(st.columns(5), by_borough.items()):
     with column:
         st.markdown(f"**{name}**")
-        charts.show(charts.line_chart(
+        st.markdown(f"Prices **{charts.fmt(price_moves[name], 'change')}**")
+        small = charts.line_chart(
             data, "quarter", [("deals_index", "Deals"), ("price_index", "Median price")],
-            kind="count", y_range=(low * 0.95, high * 1.05), height=260, compact=True,
-        ))
+            kind="count", y_range=(low * 0.95, high * 1.05), height=220, compact=True,
+        )
+        small.data[0].line.color, small.data[0].line.width = charts.NEUTRAL, 2
+        small.data[1].line.color = small.data[1].textfont.color = charts.ACCENT
+        small.data[0].text = None
+        small.update_xaxes(showticklabels=False)
+        small.update_yaxes(showticklabels=False, showgrid=False)
+        small.add_hline(y=100, line_color=charts.LIGHT, line_width=1)
+        charts.show(small)
         end = data.iloc[-1]
         st.caption(f"{end['quarter']}: {end['deals']:,.0f} deals, {charts.fmt(end['median_price'], 'money')} median")
 

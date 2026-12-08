@@ -20,6 +20,8 @@ charts.takeaway(
     f"{'still growing, so buy selectively' if growing else 'cooling, so buy cautiously'}."
 )
 
+charts.stakes("Cornerstone is deciding where its 2027 buying budget goes. Start with the three lists below.")
+
 
 def pick(name: str, where: str, figures: str) -> str:
     return f'<div class="pick"><b>{name}</b> <span>{where}</span><div>{figures}</div></div>'
