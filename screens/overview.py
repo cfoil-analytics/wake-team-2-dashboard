@@ -1,5 +1,6 @@
 """Screen 1: Overview. The recommendation first, then the numbers behind it."""
 
+import pandas as pd
 import streamlit as st
 
 from dashboard import charts, loaders, metrics
@@ -33,43 +34,16 @@ charts.kpi_row([
 ])
 
 
-def pick(name: str, figure: str, detail: str = "") -> str:
-    return f'<div class="pick" title="{detail}"><b>{name}</b><div>{figure}</div></div>'
+# The confirmed top five of each group, then drawn as one picture.
+lean = metrics.momentum_shortlist(neighborhoods, "Gaining")
+pull = metrics.momentum_shortlist(neighborhoods, "Losing")
+picks = pd.concat([lean, pull])
 
-
-def neighborhood_list(group: str) -> str:
-    return "".join(
-        pick(
-            row.neighborhood_name,
-            f"Sales {charts.fmt(row.deal_change, 'change')} · price {charts.fmt(row.price_change, 'change')}",
-            f"{row.borough_name}: {row.deals_prior:,.0f} → {row.deals_latest:,.0f} deals",
-        )
-        for row in metrics.momentum_shortlist(neighborhoods, group).itertuples()
-    )
-
-
-lean, pull, types = st.columns(3)
-with lean, st.container(key="lean"):
-    st.subheader("Lean in")
-    st.markdown(neighborhood_list("Gaining"), unsafe_allow_html=True)
-    st.page_link("screens/neighborhood_momentum.py", label="See all", icon=":material/arrow_forward:")
-with pull, st.container(key="pull"):
-    st.subheader("Pull back")
-    st.markdown(neighborhood_list("Losing"), unsafe_allow_html=True)
-    st.page_link("screens/neighborhood_momentum.py", label="See all", icon=":material/arrow_forward:")
-with types, st.container(key="types"):
-    st.subheader("Priciest types")
-    st.markdown("".join(
-        pick(
-            row.category_name,
-            f"{charts.fmt(row.category_median, 'millions')}".replace("$", "&#36;"),
-        )
-        for row in premiums.head(5).itertuples()
-    ), unsafe_allow_html=True)
-    st.page_link("screens/property_premiums.py", label="See all", icon=":material/arrow_forward:")
-
-st.caption(
-    "Past trends (Oct 2025–Sep 2026 vs the year before), not a forecast."
-)
+st.subheader("Lean into the blue, pull back from the red")
+charts.show(charts.two_changes(
+    picks, "neighborhood_name", ("price_change", "Price change"), ("deal_change", "Sales change"),
+))
+st.page_link("screens/neighborhood_momentum.py", label="See all neighborhoods", icon=":material/arrow_forward:")
+st.caption("Past trends (Oct 2025–Sep 2026 vs the year before), not a forecast.")
 
 charts.committee_sentence()

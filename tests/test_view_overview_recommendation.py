@@ -1,6 +1,7 @@
-"""The recommendation blocks on the Overview (Make it yours)."""
+"""The recommendation chart on the Overview (Make it yours)."""
 
-from conftest import open_screen, page_text
+import pytest
+from conftest import figures, numbers, open_screen, page_text
 from sqlalchemy import text
 from test_metrics_neighborhoods import LATEST, PRIOR, SHARES
 
@@ -40,7 +41,9 @@ ORDER BY (d + p) / 2 * -:sign LIMIT 5
 
 def test_shortlists_reconcile_to_sql_and_show_on_screen(engine):
     momentum = neighborhood_momentum(engine)
-    shown = page_text(open_screen("overview"))
+    at = open_screen("overview")
+    price, sales = figures(at)[0].data
+    start = 0
     for group, sign in (("Gaining", 1), ("Losing", -1)):
         with engine.connect() as conn:
             expected = conn.execute(text(SQL), {"sign": sign}).mappings().all()
@@ -48,7 +51,9 @@ def test_shortlists_reconcile_to_sql_and_show_on_screen(engine):
         assert list(got.neighborhood_name) == [e["neighborhood_name"] for e in expected]
         for row, e in zip(got.itertuples(), expected):
             assert (row.deals_latest, row.deals_prior) == (e["now_deals"], e["old_deals"])
-            assert abs(row.deal_change - e["d"]) < 1e-9 and abs(row.price_change - e["p"]) < 1e-9
-            assert f"{e['old_deals']:,.0f} → {e['now_deals']:,.0f} deals" in shown
-            assert f"Sales {e['d']:+.1%} · price {e['p']:+.1%}" in shown
-    assert "not a forecast" in shown
+        shown = slice(start, start + 5)
+        assert [n.upper() for n in price.y[shown]] == [e["neighborhood_name"] for e in expected]
+        assert numbers(price.x)[shown] == pytest.approx([e["p"] for e in expected])
+        assert numbers(sales.x)[shown] == pytest.approx([e["d"] for e in expected])
+        start += 5
+    assert "not a forecast" in page_text(at)

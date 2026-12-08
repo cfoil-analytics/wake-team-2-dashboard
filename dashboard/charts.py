@@ -15,6 +15,7 @@ Number kinds: "money" ($1,234, or $5.65 under $10), "count" (1,234),
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
+from plotly.subplots import make_subplots
 import streamlit as st
 
 # The accent marks what the headline is about; everything else is neutral.
@@ -192,7 +193,7 @@ def trend_line(df: pd.DataFrame, date: str, value: str, kind: str = "money") -> 
     last = data.iloc[-1]
     fig.add_annotation(
         x=last[date], y=last[value], text=fmt(last[value], kind),
-        showarrow=False, xanchor="left", xshift=8, font={"color": ACCENT, "size": 17},
+        showarrow=False, xanchor="left", xshift=8, font={"color": ACCENT, "size": 18},
     )
     fig.update_xaxes(title=None, showgrid=False)
     fig.update_yaxes(title=None, tickformat=d3, gridcolor="#ECEEF1")
@@ -236,7 +237,7 @@ def line_chart(
             x=df[x], y=values, mode="lines" if label_points else "lines+text", name=name,
             line={"color": color, "width": 3},
             text=None if label_points else end_label, textposition="middle right",
-            textfont={"color": color, "size": 16}, cliponaxis=False,
+            textfont={"color": TEXT, "size": 17}, cliponaxis=False,
             hovertemplate=f"{name}: %{{y:{d3}}}<extra></extra>",
         ))
         if label_points:
@@ -246,11 +247,11 @@ def line_chart(
             for position, (y_value, text) in enumerate(zip(values, texts)):
                 fig.add_annotation(
                     x=position, y=y_value, text=text, showarrow=False, yshift=16,
-                    font={"color": color, "size": 16}, bgcolor="rgba(250,248,244,0.85)",
+                    font={"color": TEXT, "size": 17}, bgcolor="rgba(250,248,244,0.85)",
                 )
     # Quarters and years are labels, not numbers: never draw "2,023.5".
     fig.update_xaxes(
-        title=None, showgrid=False, type="category", tickangle=0, tickfont={"size": 13},
+        title=None, showgrid=False, type="category", tickangle=0, tickfont={"size": 14},
         tickvals=list(df[x]), ticktext=[str(v).replace(" 20", "<br>'") for v in df[x]],
     )
     fig.update_yaxes(
@@ -275,10 +276,34 @@ def year_columns(df: pd.DataFrame, x: str, value: str, name: str, labels: list[s
     ))
     for position, (y_value, text) in enumerate(zip(df[value], labels)):
         fig.add_annotation(x=position, y=y_value, text=text, showarrow=False, yshift=14,
-                           font={"color": TEXT, "size": 17})
+                           font={"color": TEXT, "size": 18})
     fig.update_xaxes(title=None, type="category", showgrid=False)
     fig.update_yaxes(visible=False, rangemode="tozero", range=[0, float(df[value].max()) * 1.15])
     return _house(fig, height=320)
+
+
+def two_changes(df: pd.DataFrame, label: str, left: tuple[str, str], right: tuple[str, str]) -> go.Figure:
+    """Two changes for the same items side by side, rows in the order given.
+
+    left and right are (column, title). Up is the accent, down is red.
+    """
+    fig = make_subplots(cols=2, shared_yaxes=True, horizontal_spacing=0.04,
+                        subplot_titles=[left[1], right[1]])
+    for position, (column, title) in enumerate((left, right), 1):
+        values = df[column]
+        fig.add_trace(go.Bar(
+            x=values, y=df[label], orientation="h", name=title,
+            marker_color=[ACCENT if v >= 0 else NEGATIVE for v in values],
+            text=[f"{v:+.0%}" for v in values], textposition="outside", cliponaxis=False,
+            hovertemplate=f"%{{y}}, {title.lower()}: %{{x:+.1%}}<extra></extra>",
+        ), row=1, col=position)
+        span = float(values.abs().max())
+        fig.update_xaxes(visible=False, range=[-span * 1.4, span * 1.3], row=1, col=position)
+        fig.add_vline(x=0, line_color=TEXT, line_width=1, row=1, col=position)
+    fig.update_yaxes(autorange="reversed", automargin=True, dtick=1, showgrid=False)
+    _house(fig, height=430)
+    fig.update_layout(margin={"l": 0, "r": 20, "t": 35, "b": 0})
+    return fig
 
 
 def diverging_bar(df: pd.DataFrame, label: str, value: str, kind: str = "change", top: int = 10) -> go.Figure:
@@ -325,7 +350,7 @@ def quadrant_scatter(
         part = df[df[group] == group_name]
         fig.add_trace(go.Scatter(
             x=part[x], y=part[y], mode="markers", name=group_name, text=part[name],
-            marker={"color": color, "size": 9},
+            marker={"color": TEXT, "size": 9},
             hovertemplate="%{text}<br>Deals %{x:+.1%}<br>Median price %{y:+.1%}<extra></extra>",
         ))
     distance = (df[x] / df[x].std()) ** 2 + (df[y] / df[y].std()) ** 2
@@ -335,7 +360,7 @@ def quadrant_scatter(
         fig.add_annotation(
             x=row[x], y=row[y], text=row[name], showarrow=False,
             xanchor="left" if right else "right", xshift=8 if right else -8,
-            font={"size": 15, "color": TEXT},
+            font={"size": 16, "color": TEXT},
         )
     for text, x_at, y_at, color in (
         ("<b>LEAN IN</b><br>more sales, higher prices", 0.99, 0.99, ACCENT),
@@ -344,7 +369,7 @@ def quadrant_scatter(
         fig.add_annotation(
             xref="paper", yref="paper", x=x_at, y=y_at, text=text, showarrow=False,
             xanchor="right" if x_at > 0.5 else "left", yanchor="top" if y_at > 0.5 else "bottom",
-            font={"size": 17, "color": color},
+            font={"size": 18, "color": color},
         )
     fig.add_vline(x=0, line_color=TEXT, line_width=1)
     fig.add_hline(y=0, line_color=TEXT, line_width=1)
@@ -377,12 +402,12 @@ def dumbbell(df: pd.DataFrame, label: str, start: str, end: str, start_name: str
         )
     fig.add_trace(go.Scatter(
         x=data[start], y=data[label], mode="markers", name=start_name,
-        marker={"color": DARK_NEUTRAL, "size": 15},
+        marker={"color": DARK_NEUTRAL, "size": 16},
         hovertemplate=f"%{{y}}, {start_name}: %{{x:+.1%}}<extra></extra>",
     ))
     fig.add_trace(go.Scatter(
         x=data[end], y=data[label], mode="markers", name=end_name,
-        marker={"color": colors, "size": 15},
+        marker={"color": colors, "size": 16},
         hovertemplate=f"%{{y}}, {end_name}: %{{x:+.1%}}<extra></extra>",
     ))
     low = float(data[[start, end]].min().min())
@@ -393,7 +418,7 @@ def dumbbell(df: pd.DataFrame, label: str, start: str, end: str, start_name: str
         x=[high + gap] * len(data), y=data[label], mode="text", showlegend=False,
         text=[fmt(change, "points") for change in data["_change"]],
         textposition="middle right", cliponaxis=False, hoverinfo="skip",
-        textfont={"size": 16, "color": TEXT},
+        textfont={"size": 17, "color": TEXT},
     ))
     fig.add_vline(x=0, line_color=TEXT, line_width=1)
     fig.update_yaxes(
@@ -415,10 +440,11 @@ def dumbbell(df: pd.DataFrame, label: str, start: str, end: str, start_name: str
 def show(fig: go.Figure) -> None:
     """Put a chart on the page, full width, no toolbar, short enough to see whole."""
     fig.update_layout(height=min(fig.layout.height or 400, 430))
-    fig.update_xaxes(automargin=True)
+    fig.update_xaxes(automargin=True, tickfont_color=TEXT, title_font_color=TEXT)
+    fig.update_yaxes(tickfont_color=TEXT, title_font_color=TEXT)
     if any(getattr(t, "orientation", None) == "h" for t in fig.data) or fig.layout.yaxis.categoryorder == "array":
         rows = max(len(t.y) for t in fig.data if t.y is not None)
-        fig.update_yaxes(dtick=1, tickfont={"size": 13 if rows > 14 else 15})
+        fig.update_yaxes(dtick=1, tickfont={"size": 14 if rows > 14 else 15})
         if rows > 14:
             fig.update_traces(textfont_size=13, selector={"type": "bar"})
             fig.update_layout(bargap=0.15)
@@ -458,7 +484,7 @@ def _house(fig: go.Figure, height: int) -> go.Figure:
         margin={"l": 0, "r": 60, "t": 10, "b": 0},
         plot_bgcolor="white",
         paper_bgcolor="white",
-        font={"color": TEXT, "size": 17},
+        font={"color": TEXT, "size": 18},
         showlegend=False,
     )
     return fig

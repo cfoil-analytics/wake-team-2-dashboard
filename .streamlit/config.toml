@@ -9,7 +9,7 @@ secondaryBackgroundColor = "#EFEBE3"
 textColor = "#182635"
 font = "sans serif"
 headingFont = "sans serif"
-baseFontSize = 19
+baseFontSize = 20
 baseRadius = "medium"
 
 [theme.sidebar]
